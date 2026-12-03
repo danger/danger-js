@@ -16,6 +16,10 @@
 
 <!-- Your comment below this -->
 
+`danger.git.JSONDiffForFile` now gives `added` and `removed` when you delete an object from a JSON file. When a file has
+changes at two depths under the same key, it now gives one entry for that key. The order of the keys has no effect. -
+[@Stiven-Gjekaj]
+
 
 <!-- Your comment above this -->
 
@@ -2202,6 +2206,7 @@ Not usable for others, only stubs of classes etc. - [@orta]
 [@steprescott]: https://github.com/steprescott
 [@stevemoser]: https://github.com/stevemoser
 [@stevenp]: https://github.com/stevenp
+[@Stiven-Gjekaj]: https://github.com/Stiven-Gjekaj
 [@sunshinejr]: https://github.com/sunshinejr
 [@Teamop]: https://github.com/Teamop
 [@thawankeane]: https://github.com/thawankeane
