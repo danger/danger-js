@@ -106,12 +106,23 @@ export const gitJSONToGitDSL = (gitJSONRep: GitJSONDSL, config: GitJSONToGitDSLC
     // The idea is to loop through all the JSON patches, then pull out the before and after from those changes.
 
     const { diff: outerDiff, before, after } = patchObject
-    return outerDiff.reduce((accumulator, { path }) => {
-      // We don't want to show the last root object, as these tend to just go directly
-      // to a single value in the patch. This is fine, but not useful when showing a before/after
-      const pathSteps = path.split("/")
-      const backAStepPath = pathSteps.length <= 2 ? path : pathSteps.slice(0, pathSteps.length - 1).join("/")
 
+    // We don't want to show the last root object, as these tend to just go directly
+    // to a single value in the patch. This is fine, but not useful when showing a before/after
+    const backAStepPaths = outerDiff.map(({ path }) => {
+      const pathSteps = path.split("/")
+      return pathSteps.length <= 2 ? path : pathSteps.slice(0, pathSteps.length - 1).join("/")
+    })
+
+    // The before and after of a path also contain all the changes below that path.
+    // Thus we remove each path that is below another path, and we remove duplicate paths.
+    // This gives the same result for each order of the keys in the file.
+    const isBelow = (path: string, parent: string) => path.startsWith(parent + "/")
+    const entryPaths = backAStepPaths.filter(
+      (path, index) => backAStepPaths.indexOf(path) === index && !backAStepPaths.some((other) => isBelow(path, other))
+    )
+
+    return entryPaths.reduce((accumulator, backAStepPath) => {
       const diff: any = {
         // If a file is moved/renamed, the file will be in "danger.git.modified_files"
         // JSONPatchForFile will return null for the old file, so we need to check for that
@@ -122,7 +133,7 @@ export const gitJSONToGitDSL = (gitJSONRep: GitJSONDSL, config: GitJSONToGitDSLC
       const emptyValueOfCounterpart = (other: any) => {
         if (Array.isArray(other)) {
           return []
-        } else if (isobject(diff.after)) {
+        } else if (isobject(other)) {
           return {}
         }
         return null
