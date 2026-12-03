@@ -16,6 +16,8 @@
 
 <!-- Your comment below this -->
 
+Added Appcircle as a supported CI. Danger now recognizes Appcircle pull request builds and reads the pull request
+number, repository and commit from Appcircle's environment variables. - [@boztopuz]
 
 <!-- Your comment above this -->
 
@@ -2100,6 +2102,7 @@ Not usable for others, only stubs of classes etc. - [@orta]
 [@azz]: https://github.com/azz
 [@bdotdub]: https://github.com/bdotdub
 [@bigkraig]: https://github.com/bigkraig
+[@boztopuz]: https://github.com/boztopuz
 [@buffcode]: https://github.com/buffcode
 [@caffodian]: https://github.com/caffodian
 [@codestergit]: https://github.com/codestergit
