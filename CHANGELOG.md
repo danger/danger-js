@@ -16,6 +16,10 @@
 
 <!-- Your comment below this -->
 
+The Bitbucket Cloud setup docs now describe API tokens, which have replaced app passwords. Set
+`DANGER_BITBUCKETCLOUD_USERNAME` to the account's email address, because Bitbucket Cloud rejects an API token sent with
+the username. The docs also list the scopes the token needs. - [@nbhatt-atlassian]
+
 
 <!-- Your comment above this -->
 
@@ -2162,6 +2166,7 @@ Not usable for others, only stubs of classes etc. - [@orta]
 [@mrndjo]: https://github.com/mrndjo
 [@msteward]: https://github.com/msteward
 [@mxstbr]: https://github.com/mxstbr
+[@nbhatt-atlassian]: https://github.com/nbhatt-atlassian
 [@nguyenhuy]: https://github.com/nguyenhuy
 [@ninjaprox]: https://github.com/ninjaprox
 [@nminhnguyen]: https://github.com/NMinhNguyen
