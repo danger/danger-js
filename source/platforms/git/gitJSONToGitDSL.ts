@@ -122,7 +122,7 @@ export const gitJSONToGitDSL = (gitJSONRep: GitJSONDSL, config: GitJSONToGitDSLC
       const emptyValueOfCounterpart = (other: any) => {
         if (Array.isArray(other)) {
           return []
-        } else if (isobject(diff.after)) {
+        } else if (isobject(other)) {
           return {}
         }
         return null

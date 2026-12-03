@@ -41,4 +41,12 @@ describe("JSONDiffForFile", () => {
       label: { before: "ready", after: "" },
     })
   })
+
+  it("includes the removed keys when an object is deleted", async () => {
+    const gitDSL = createGitDSL({ name: "x", dependencies: { a: "1" } }, { name: "x" })
+
+    await expect(gitDSL.JSONDiffForFile("config.json")).resolves.toEqual({
+      dependencies: { before: { a: "1" }, after: null, added: [], removed: ["a"] },
+    })
+  })
 })
