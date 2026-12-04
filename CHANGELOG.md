@@ -25,6 +25,9 @@ the username. The docs also list the scopes the token needs. - [@nbhatt-atlassia
 Danger now runs on [Woodpecker CI](https://woodpecker-ci.org). Run `danger ci` in a pull request pipeline and it
 finds the repo, the pull request, the commit and a link back to the pipeline on its own. - [@6543]
 
+- undici 8 is now accepted as a peer dependency, so you can move to it yourself if you are on node 22.19 or newer. Danger
+  still installs undici 7 by default. - [@pataar]
+
 <!-- Your comment above this -->
 
 ## 14.1.0
@@ -34,7 +37,6 @@ function expects a callback" before running your Dangerfile. - [@npateras]
 
 The Docker image behind the Danger GitHub Action now runs on node 22 instead of node 20. The image had stopped building
 entirely after the recent binary changes, so this gets the action publishing again. - [@orta]
-
 
 ## 14.0.7
 
@@ -2185,6 +2187,7 @@ Not usable for others, only stubs of classes etc. - [@orta]
 [@osmestad]: https://github.com/osmestad
 [@ozzieorca]: https://github.com/ozzieorca
 [@parvez]: https:/github.com/parvez
+[@pataar]: https://github.com/pataar
 [@patrickkempff]: https://github.com/patrickkempff
 [@paulmelnikow]: https://github.com/paulmelnikow
 [@peterjgrainger]: https://github.com/peterjgrainger
