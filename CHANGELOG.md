@@ -18,6 +18,12 @@
 
 Added Appcircle as a supported CI. Danger now recognizes Appcircle pull request builds and reads the pull request
 number, repository and commit from Appcircle's environment variables. - [@boztopuz]
+The Bitbucket Cloud setup docs now describe API tokens, which have replaced app passwords. Set
+`DANGER_BITBUCKETCLOUD_USERNAME` to the account's email address, because Bitbucket Cloud rejects an API token sent with
+the username. The docs also list the scopes the token needs. - [@nbhatt-atlassian]
+
+Danger now runs on [Woodpecker CI](https://woodpecker-ci.org). Run `danger ci` in a pull request pipeline and it
+finds the repo, the pull request, the commit and a link back to the pipeline on its own. - [@6543]
 
 <!-- Your comment above this -->
 
@@ -2090,6 +2096,7 @@ That should do ya. I think. This doesn't support babel, and I haven't explored u
 Not usable for others, only stubs of classes etc. - [@orta]
 
 [@417-72ki]: https://github.com/417-72KI
+[@6543]: https://github.com/6543
 [@adam-bratin]: https://github.com/adam-bratin
 [@adam-moss]: https://github.com/adam-moss
 [@adamnoakes]: https://github.com/adamnoakes
@@ -2165,6 +2172,7 @@ Not usable for others, only stubs of classes etc. - [@orta]
 [@mrndjo]: https://github.com/mrndjo
 [@msteward]: https://github.com/msteward
 [@mxstbr]: https://github.com/mxstbr
+[@nbhatt-atlassian]: https://github.com/nbhatt-atlassian
 [@nguyenhuy]: https://github.com/nguyenhuy
 [@ninjaprox]: https://github.com/ninjaprox
 [@nminhnguyen]: https://github.com/NMinhNguyen

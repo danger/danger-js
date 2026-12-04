@@ -24,6 +24,7 @@ import { Surf } from "./Surf"
 import { TeamCity } from "./TeamCity"
 import { Travis } from "./Travis"
 import { VSTS } from "./VSTS"
+import { Woodpecker } from "./Woodpecker"
 import { XcodeCloud } from "./XcodeCloud"
 
 const providers = [
@@ -53,6 +54,7 @@ const providers = [
   Bamboo,
   Codemagic,
   XcodeCloud,
+  Woodpecker,
   Appcircle,
 ]
 
@@ -81,6 +83,7 @@ const realProviders = [
   Bamboo,
   Codemagic,
   XcodeCloud,
+  Woodpecker,
   Appcircle,
 ]
 
