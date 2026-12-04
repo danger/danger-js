@@ -16,13 +16,27 @@
 
 <!-- Your comment below this -->
 
-The Docker image behind the Danger GitHub Action now runs on node 22 instead of node 20. The image had stopped building
-entirely after the recent binary changes, so this gets the action publishing again. - [@orta]
+Added Appcircle as a supported CI. Danger now recognizes Appcircle pull request builds and reads the pull request
+number, repository and commit from Appcircle's environment variables. - [@boztopuz]
+The Bitbucket Cloud setup docs now describe API tokens, which have replaced app passwords. Set
+`DANGER_BITBUCKETCLOUD_USERNAME` to the account's email address, because Bitbucket Cloud rejects an API token sent with
+the username. The docs also list the scopes the token needs. - [@nbhatt-atlassian]
+
+Danger now runs on [Woodpecker CI](https://woodpecker-ci.org). Run `danger ci` in a pull request pipeline and it
+finds the repo, the pull request, the commit and a link back to the pipeline on its own. - [@6543]
 
 - undici 8 is now accepted as a peer dependency, so you can move to it yourself if you are on node 22.19 or newer. Danger
   still installs undici 7 by default. - [@pataar]
 
 <!-- Your comment above this -->
+
+## 14.1.0
+
+Danger now works in projects that use Babel 8. Before, it stopped with "Starting from Babel 8.0.0, the 'loadOptions'
+function expects a callback" before running your Dangerfile. - [@npateras]
+
+The Docker image behind the Danger GitHub Action now runs on node 22 instead of node 20. The image had stopped building
+entirely after the recent binary changes, so this gets the action publishing again. - [@orta]
 
 ## 14.0.7
 
@@ -2084,6 +2098,7 @@ That should do ya. I think. This doesn't support babel, and I haven't explored u
 Not usable for others, only stubs of classes etc. - [@orta]
 
 [@417-72ki]: https://github.com/417-72KI
+[@6543]: https://github.com/6543
 [@adam-bratin]: https://github.com/adam-bratin
 [@adam-moss]: https://github.com/adam-moss
 [@adamnoakes]: https://github.com/adamnoakes
@@ -2096,6 +2111,7 @@ Not usable for others, only stubs of classes etc. - [@orta]
 [@azz]: https://github.com/azz
 [@bdotdub]: https://github.com/bdotdub
 [@bigkraig]: https://github.com/bigkraig
+[@boztopuz]: https://github.com/boztopuz
 [@buffcode]: https://github.com/buffcode
 [@caffodian]: https://github.com/caffodian
 [@codestergit]: https://github.com/codestergit
@@ -2158,12 +2174,14 @@ Not usable for others, only stubs of classes etc. - [@orta]
 [@mrndjo]: https://github.com/mrndjo
 [@msteward]: https://github.com/msteward
 [@mxstbr]: https://github.com/mxstbr
+[@nbhatt-atlassian]: https://github.com/nbhatt-atlassian
 [@nguyenhuy]: https://github.com/nguyenhuy
 [@ninjaprox]: https://github.com/ninjaprox
 [@nminhnguyen]: https://github.com/NMinhNguyen
 [@nornagon]: https://github.com/nornagon
 [@notjosh]: https://github.com/notjosh
 [@notmoni]: https://github.com/NotMoni
+[@npateras]: https://github.com/npateras
 [@orieken]: https://github.com/orieken
 [@orta]: https://github.com/orta
 [@osmestad]: https://github.com/osmestad
