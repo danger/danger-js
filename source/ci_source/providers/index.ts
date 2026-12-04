@@ -1,4 +1,5 @@
 import { AppCenter } from "./AppCenter"
+import { Appcircle } from "./Appcircle"
 import { Bamboo } from "./Bamboo"
 import { BitbucketPipelines } from "./BitbucketPipelines"
 import { Bitrise } from "./Bitrise"
@@ -54,6 +55,7 @@ const providers = [
   Codemagic,
   XcodeCloud,
   Woodpecker,
+  Appcircle,
 ]
 
 // Mainly used for Dangerfile linting
@@ -82,6 +84,7 @@ const realProviders = [
   Codemagic,
   XcodeCloud,
   Woodpecker,
+  Appcircle,
 ]
 
 export { providers, realProviders }
