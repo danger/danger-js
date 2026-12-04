@@ -16,19 +16,22 @@
 
 <!-- Your comment below this -->
 
-Added Appcircle as a supported CI. Danger now recognizes Appcircle pull request builds and reads the pull request
-number, repository and commit from Appcircle's environment variables. - [@boztopuz]
-The Bitbucket Cloud setup docs now describe API tokens, which have replaced app passwords. Set
-`DANGER_BITBUCKETCLOUD_USERNAME` to the account's email address, because Bitbucket Cloud rejects an API token sent with
-the username. The docs also list the scopes the token needs. - [@nbhatt-atlassian]
+<!-- Your comment above this -->
+
+## 14.2.0
 
 Danger now runs on [Woodpecker CI](https://woodpecker-ci.org). Run `danger ci` in a pull request pipeline and it
 finds the repo, the pull request, the commit and a link back to the pipeline on its own. - [@6543]
 
-- undici 8 is now accepted as a peer dependency, so you can move to it yourself if you are on node 22.19 or newer. Danger
-  still installs undici 7 by default. - [@pataar]
+Added Appcircle as a supported CI. Danger now recognizes Appcircle pull request builds and reads the pull request
+number, repository and commit from Appcircle's environment variables. - [@boztopuz]
 
-<!-- Your comment above this -->
+undici 8 is now accepted as a peer dependency, so you can move to it yourself if you are on node 22.19 or newer. Danger
+still installs undici 7 by default. - [@pataar]
+
+The Bitbucket Cloud setup docs now describe API tokens, which have replaced app passwords. Set
+`DANGER_BITBUCKETCLOUD_USERNAME` to the account's email address, because Bitbucket Cloud rejects an API token sent with
+the username. The docs also list the scopes the token needs. - [@nbhatt-atlassian]
 
 ## 14.1.0
 
