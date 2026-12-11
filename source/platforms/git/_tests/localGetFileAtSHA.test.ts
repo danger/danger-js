@@ -25,7 +25,10 @@ it("passes a malicious file path as a single literal argument so it cannot injec
   expect(execFile).toHaveBeenCalledWith("git", ["show", `master:${evilPath}`], expect.any(Function))
 })
 
+afterEach(() => jest.restoreAllMocks())
+
 it("resolves diffForFile for a file created after the base SHA", async () => {
+  const consoleError = jest.spyOn(console, "error").mockImplementation(() => undefined)
   jest.mocked(execFile).mockImplementation(((
     _cmd: string,
     args: string[],
@@ -52,4 +55,31 @@ it("resolves diffForFile for a file created after the base SHA", async () => {
   const diff = await git.diffForFile("created.txt")
 
   expect(diff).toMatchObject({ before: "", after: "new\n", added: "+new" })
+  expect(execFile).toHaveBeenCalledWith(
+    "git",
+    ["rev-parse", "--verify", "--quiet", "base^{commit}"],
+    expect.any(Function)
+  )
+  expect(consoleError).not.toHaveBeenCalled()
+}, 1000)
+
+it("logs and resolves with an empty string when the commit is missing", async () => {
+  const consoleError = jest.spyOn(console, "error").mockImplementation(() => undefined)
+  jest.mocked(execFile).mockImplementation(((
+    _cmd: string,
+    _args: string[],
+    callback: (err: Error | null, stdout: string, stderr: string) => void
+  ) => {
+    callback(new Error("git failed"), "", "")
+  }) as unknown as typeof execFile)
+
+  const contents = await localGetFileAtSHA("a.txt", undefined, "nope")
+
+  expect(contents).toBe("")
+  expect(execFile).toHaveBeenCalledWith(
+    "git",
+    ["rev-parse", "--verify", "--quiet", "nope^{commit}"],
+    expect.any(Function)
+  )
+  expect(consoleError).toHaveBeenCalledWith(expect.stringContaining("Could not get the file a.txt from git at nope"))
 }, 1000)
