@@ -16,6 +16,8 @@
 
 <!-- Your comment below this -->
 
+`danger local` no longer stops a rule that calls `danger.git.diffForFile` or `danger.git.linesOfCode()` on a created, renamed, or deleted file. The missing side of the diff reads as an empty string, as it does on GitHub, with no error log; a missing commit still logs the `git show` error. - [@fbartho]
+
 <!-- Your comment above this -->
 
 ## 14.2.0
