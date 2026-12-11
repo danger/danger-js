@@ -12,9 +12,9 @@ export const localGetFileAtSHA = (path: string, _repo: string | undefined, sha: 
 
     execFile("git", args, (err, stdout, _stderr) => {
       if (err) {
-        console.error(`Could not get the file ${path} from git at ${sha}`)
-        console.error(err)
-        return
+        // A file missing at `sha` (created, deleted, or renamed) reads as "", matching `GitHubAPI.getFileContents`.
+        d(`Could not get the file ${path} from git at ${sha}`, err)
+        return done("")
       }
 
       done(stdout)
