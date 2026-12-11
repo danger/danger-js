@@ -16,6 +16,8 @@
 
 <!-- Your comment below this -->
 
+`danger local` now reports the original paths of changed files correctly. Before, each one started with `'a/' --dst-prefix='b/'`, so `danger.git.deleted_files` listed `'a/' --dst-prefix='b/'deleted.txt`, `fileMatch` missed deleted files, and `diffForFile` returned `null` for them. Renamed files are also reported correctly for users with `diff.noprefix` set in their git config. - [@fbartho]
+
 <!-- Your comment above this -->
 
 ## 14.2.0

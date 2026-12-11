@@ -2,13 +2,10 @@ import { debug } from "../../debug"
 import { spawn } from "child_process"
 
 const d = debug("localGetDiff")
-const useCommittedDiffArgs = (base: string, head: string) => [
-  "diff",
-  "--no-color",
-  "--src-prefix='a/' --dst-prefix='b/'",
-  `${base}...${head}`,
-]
-const useStagingChanges = () => ["diff", "--no-color", "--src-prefix='a/' --dst-prefix='b/'", "--staged"]
+// Explicit prefixes override a user's `diff.noprefix` and `diff.mnemonicPrefix`, which the diff parser can't read.
+const prefixArgs = ["--src-prefix=a/", "--dst-prefix=b/"]
+const useCommittedDiffArgs = (base: string, head: string) => ["diff", "--no-color", ...prefixArgs, `${base}...${head}`]
+const useStagingChanges = () => ["diff", "--no-color", ...prefixArgs, "--staged"]
 
 export const localGetDiff = (base: string, head: string, staging: boolean = false) =>
   new Promise<string>((done) => {
