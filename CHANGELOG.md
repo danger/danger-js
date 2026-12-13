@@ -16,6 +16,8 @@
 
 <!-- Your comment below this -->
 
+`danger local` now reports the original paths of changed files correctly. Before, each one started with `'a/' --dst-prefix='b/'`, so `danger.git.deleted_files` listed `'a/' --dst-prefix='b/'deleted.txt`, `fileMatch` missed deleted files, and `diffForFile` returned `null` for them. Renamed files are also reported correctly for users with `diff.noprefix` set in their git config. - [@fbartho]
+
 `danger local` no longer stops a rule that calls `danger.git.diffForFile` or `danger.git.linesOfCode()` on a created, renamed, or deleted file. The missing side of the diff reads as an empty string, as it does on GitHub, with no error log; a missing commit still logs the `git show` error. - [@fbartho]
 Large GitLab discussion comments can now be created and updated without failing with "414 Request-URI Too Large". - [@fbartho]
 
