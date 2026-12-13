@@ -16,7 +16,9 @@
 
 <!-- Your comment below this -->
 
-Large GitLab discussion comments can now be created and updated without failing with "414 Request-URI Too Large".
+`danger local` no longer stops a rule that calls `danger.git.diffForFile` or `danger.git.linesOfCode()` on a created, renamed, or deleted file. The missing side of the diff reads as an empty string, as it does on GitHub, with no error log; a missing commit still logs the `git show` error. - [@fbartho]
+Large GitLab discussion comments can now be created and updated without failing with "414 Request-URI Too Large". - [@fbartho]
+
 Gitbeaker has been upgraded to 43.8.0, and the declared minimum Node version is now 18.20.0. - [@SF97]
 
 <!-- Your comment above this -->

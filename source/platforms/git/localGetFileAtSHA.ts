@@ -11,12 +11,20 @@ export const localGetFileAtSHA = (path: string, _repo: string | undefined, sha: 
     d(`git ${args.join(" ")}`)
 
     execFile("git", args, (err, stdout, _stderr) => {
-      if (err) {
-        console.error(`Could not get the file ${path} from git at ${sha}`)
-        console.error(err)
-        return
+      if (!err) {
+        return done(stdout)
       }
 
-      done(stdout)
+      // `git show` exits 128 for a missing path and a missing commit alike; only a missing commit is an error.
+      execFile("git", ["rev-parse", "--verify", "--quiet", `${sha}^{commit}`], (commitErr) => {
+        if (commitErr) {
+          console.error(`Could not get the file ${path} from git at ${sha}`)
+          console.error(err)
+        } else {
+          d(`${path} does not exist at ${sha}`)
+        }
+        // A file missing at `sha` (created, deleted, or renamed) reads as "", matching `GitHubAPI.getFileContents`.
+        done("")
+      })
     })
   })
