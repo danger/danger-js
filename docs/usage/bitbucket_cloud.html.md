@@ -13,11 +13,11 @@ You could use either username with password, OAuth key with OAuth secret or repo
 
 For username and password, you need to set.
 
-- `DANGER_BITBUCKETCLOUD_USERNAME` = The username for the account used to comment, as shown on
-  https://bitbucket.org/account/
-- `DANGER_BITBUCKETCLOUD_PASSWORD` = The password for the account used to comment, you could use
-  [App passwords](https://confluence.atlassian.com/bitbucket/app-passwords-828781300.html#Apppasswords-Aboutapppasswords)
-  with Read Pull Requests and Read Account Permissions.
+- `DANGER_BITBUCKETCLOUD_USERNAME` = The Atlassian account email address of the account used to comment. Bitbucket
+  Cloud's API only accepts an API token together with the account's email address, not its username.
+- `DANGER_BITBUCKETCLOUD_PASSWORD` = An
+  [API token](https://support.atlassian.com/bitbucket-cloud/docs/create-an-api-token/) for that account with the
+  `read:pullrequest:bitbucket`, `read:repository:bitbucket` and `read:user:bitbucket` scopes.
 
 For OAuth key and OAuth secret, you can get them from.
 
