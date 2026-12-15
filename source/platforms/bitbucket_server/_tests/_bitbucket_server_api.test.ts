@@ -50,6 +50,18 @@ describe("API testing - BitBucket Server", () => {
     expect(result).toEqual([1])
   })
 
+  it("getPullRequestsFromBranch encodes special characters in the branch name", async () => {
+    jsonResult = () => ({ isLastPage: true, values: [1] })
+    await api.getPullRequestsFromBranch("fix/#123&a+b")
+
+    expect(api.fetch).toHaveBeenCalledWith(
+      `${host}/rest/api/1.0/projects/FOO/repos/BAR/pull-requests` +
+        `?at=refs/heads/fix%2F%23123%26a%2Bb&withProperties=false&withAttributes=false&start=0`,
+      { method: "GET", body: null, headers: expectedJSONHeaders },
+      undefined
+    )
+  })
+
   it("getPullRequestInfo", async () => {
     jsonResult = () => ({ pr: "info" })
     const result = await api.getPullRequestInfo()

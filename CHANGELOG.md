@@ -16,6 +16,7 @@
 
 <!-- Your comment below this -->
 
+Bitbucket Cloud and Bitbucket Server: Danger now finds the pull request for a branch whose name contains `#`, `&` or `+` (for example `fix/#123`) when it looks the pull request up by branch, as on CodeBuild, Codeship and App Center. - [@nbhatt-atlassian]
 `danger local` no longer stops a rule that calls `danger.git.diffForFile` or `danger.git.linesOfCode()` on a created, renamed, or deleted file. The missing side of the diff reads as an empty string, as it does on GitHub, with no error log; a missing commit still logs the `git show` error. - [@fbartho]
 Large GitLab discussion comments can now be created and updated without failing with "414 Request-URI Too Large". - [@fbartho]
 

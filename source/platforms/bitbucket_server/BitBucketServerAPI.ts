@@ -77,7 +77,9 @@ export class BitBucketServerAPI implements BitBucketServerAPIDSL {
     const { repoSlug } = this.repoMetadata
 
     do {
-      const path = `rest/api/1.0/${repoSlug}/pull-requests?at=refs/heads/${branch}&withProperties=false&withAttributes=false&start=${nextPageStart}`
+      const path = `rest/api/1.0/${repoSlug}/pull-requests?at=refs/heads/${encodeURIComponent(
+        branch
+      )}&withProperties=false&withAttributes=false&start=${nextPageStart}`
       const res = await this.get(path)
       throwIfNotOk(res)
 

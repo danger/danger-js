@@ -112,11 +112,10 @@ export class BitBucketCloudAPI implements BitBucketCloudAPIDSL {
   }
 
   getPullRequestsFromBranch = async (branch: string): Promise<BitBucketCloudPRDSL[]> => {
-    // Need to encode URI here because it used special characters in query params.
-    // https://developer.atlassian.com/bitbucket/api/2/reference/resource/repositories/%7Busername%7D/%7Brepo_slug%7D/pullrequests
-    let nextPageURL: string | undefined = encodeURI(
-      `${this.getBaseRepoURL()}/pullrequests?q=source.branch.name = "${branch}"`
-    )
+    // Encode the whole query value: a branch name can contain characters such as `#`, `&` or `+`.
+    // https://developer.atlassian.com/cloud/bitbucket/rest/intro/#filtering
+    const query = encodeURIComponent(`source.branch.name = "${branch}"`)
+    let nextPageURL: string | undefined = `${this.getBaseRepoURL()}/pullrequests?q=${query}`
     let values: BitBucketCloudPRDSL[] = []
 
     do {
