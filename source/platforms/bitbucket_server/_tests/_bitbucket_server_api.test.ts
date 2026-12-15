@@ -409,11 +409,15 @@ describe("API testing - BitBucket Server", () => {
       .fn()
       .mockReturnValueOnce({
         status: 409,
-        ok: true,
+        ok: false,
         json: () => ({
-          errors: {
-            exceptionName: "com.atlassian.bitbucket.comment.CommentDeletionException",
-          },
+          errors: [
+            {
+              context: null,
+              message: "This comment has replies which must be deleted first.",
+              exceptionName: "com.atlassian.bitbucket.comment.CommentDeletionException",
+            },
+          ],
         }),
         text: () => textResult,
       })
