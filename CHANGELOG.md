@@ -16,6 +16,7 @@
 
 <!-- Your comment below this -->
 
+Bitbucket Server: inline comments on lines after the first changed section of a file are now posted inline instead of being moved into the main comment. - [@nbhatt-atlassian]
 `danger local` no longer stops a rule that calls `danger.git.diffForFile` or `danger.git.linesOfCode()` on a created, renamed, or deleted file. The missing side of the diff reads as an empty string, as it does on GitHub, with no error log; a missing commit still logs the `git show` error. - [@fbartho]
 Large GitLab discussion comments can now be created and updated without failing with "414 Request-URI Too Large". - [@fbartho]
 
