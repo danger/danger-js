@@ -21,6 +21,9 @@ Large GitLab discussion comments can now be created and updated without failing 
 
 Gitbeaker has been upgraded to 43.8.0, and the declared minimum Node version is now 18.20.0. - [@SF97]
 
+Fix `danger ci`, `danger pr`, and `danger local` failing with `Script not found "runner"` when run natively under Bun
+(`bunx --bun danger`). - [@fbartho]
+
 <!-- Your comment above this -->
 
 ## 14.2.0
