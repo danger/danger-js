@@ -4,7 +4,7 @@ import { GitCommit } from "../../dsl/Commit"
 export const localGetCommits = (base: string, head: string) => {
   const options = {
     number: 100,
-    branch: `${base}...${head}`,
+    branch: `${base}..${head}`,
     fields: [
       "hash",
       "abbrevParentHashes",
