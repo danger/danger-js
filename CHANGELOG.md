@@ -20,6 +20,10 @@
 changes at two depths under the same key, it now gives one entry for that key. The order of the keys has no effect. -
 [@Stiven-Gjekaj]
 
+`danger local` no longer stops a rule that calls `danger.git.diffForFile` or `danger.git.linesOfCode()` on a created, renamed, or deleted file. The missing side of the diff reads as an empty string, as it does on GitHub, with no error log; a missing commit still logs the `git show` error. - [@fbartho]
+Large GitLab discussion comments can now be created and updated without failing with "414 Request-URI Too Large". - [@fbartho]
+
+Gitbeaker has been upgraded to 43.8.0, and the declared minimum Node version is now 18.20.0. - [@SF97]
 
 <!-- Your comment above this -->
 
@@ -2213,6 +2217,7 @@ Not usable for others, only stubs of classes etc. - [@orta]
 [@sajjadzamani]: https://github.com/sajjadzamani
 [@sandratatarevicova]: https://github.com/sandratatarevicova
 [@sebinsua]: https://github.com/sebinsua
+[@SF97]: https://github.com/SF97
 [@sgtcoolguy]: https://github.com/sgtcoolguy
 [@sharkysharks]: https://github.com/sharkysharks
 [@shyim]: https://github.com/shyim
