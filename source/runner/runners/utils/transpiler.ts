@@ -122,17 +122,74 @@ export const lookupTSConfig = (dir: string): string | null => {
 export const typescriptify = (content: string, dir: string, esm: boolean = false): string => {
   const ts = require("typescript")
 
-  // Support custom TSC options, but also fallback to defaults
-  let compilerOptions: any
   const tsConfigPath = lookupTSConfig(dir)
-  if (tsConfigPath) {
-    compilerOptions = JSON5.parse(fs.readFileSync(tsConfigPath, "utf8"))
-  } else {
-    compilerOptions = ts.getDefaultCompilerOptions()
+  const tsConfig = tsConfigPath ? JSON5.parse(fs.readFileSync(tsConfigPath, "utf8")) : undefined
+
+  // TypeScript 7 moved the compiler out of the package root: `require("typescript")` only
+  // returns a version there. See https://github.com/danger/danger-js/issues/1521
+  if (typeof ts.transpileModule !== "function") {
+    const configDirectory = path.resolve(tsConfigPath ? path.dirname(tsConfigPath) : dir)
+    return typescript7ify(content, tsConfig?.compilerOptions ?? {}, configDirectory, esm)
   }
 
-  let result = ts.transpileModule(content, sanitizeTSConfig(compilerOptions, esm))
+  // Support custom TSC options, but also fallback to defaults
+  const compilerOptions = tsConfig || ts.getDefaultCompilerOptions()
+  const result = ts.transpileModule(content, sanitizeTSConfig(compilerOptions, esm))
   return result.outputText
+}
+
+let typescript7: { api: any; ModuleKind: any } | undefined
+
+/**
+ * TypeScript 7's compiler is a native binary, driven over a pipe by the `typescript/sync`
+ * client. Spawning it costs ~50ms, so one client is shared for the whole process; the
+ * client kills the binary itself when the process exits.
+ */
+const getTypeScript7 = () => {
+  if (typescript7) {
+    return typescript7
+  }
+
+  let sync: any
+  try {
+    // An ES module, so this needs Node's require(esm) support. 7.0 only had an "unstable" API with no transpiler.
+    sync = require("typescript/sync")
+  } catch (e) {
+    const version = require("typescript").version
+    const code = (e as NodeJS.ErrnoException).code
+    const problem = `Danger could not load the compiler API of TypeScript ${version}: ${(e as Error).message}\n`
+    const alternatives =
+      `Danger supports TypeScript 7.1 and newer, or 6 and older. ` +
+      `Alternatively set DANGER_DISABLE_TSC="true" and transpile with Babel.`
+    if (code === "ERR_REQUIRE_ESM" || code === "ERR_REQUIRE_ASYNC_MODULE") {
+      throw new Error(
+        problem +
+          `TypeScript 7 needs Node 22.12 or newer (20.19 on the Node 20 line) to transpile a Dangerfile. ` +
+          alternatives
+      )
+    }
+    throw new Error(problem + alternatives)
+  }
+
+  typescript7 = { api: new sync.API(), ModuleKind: sync.ModuleKind }
+  return typescript7
+}
+
+const typescript7ify = (content: string, compilerOptions: any, configDirectory: string, esm: boolean): string => {
+  const { api, ModuleKind } = getTypeScript7()
+
+  // The API wants enum values rather than the strings used in a tsconfig, so let TypeScript
+  // convert them. The empty file list stops it globbing the user's project; only the options matter.
+  const parsed = api.parseJsonConfigFileContent({ compilerOptions, files: [], include: [] }, { configDirectory })
+  const options = {
+    ...parsed.options,
+    // The transpiled code runs on vanilla node, so .ts falls back to commonjs and .mts keeps `import`/`export`
+    module: esm ? ModuleKind.ES2015 : ModuleKind.CommonJS,
+  }
+
+  // No file name, as with older TypeScript: that way `jsx` in the tsconfig makes TypeScript parse JSX
+  d("compiling with the TypeScript 7 API, options: %o", options)
+  return api.transpileModule(content, { compilerOptions: options }).outputText
 }
 
 const sanitizeTSConfig = (config: any, esm: boolean = false) => {

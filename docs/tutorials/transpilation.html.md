@@ -18,6 +18,8 @@ A few notes:
 - TypeScript is prioritized over Babel
 - Babel 7 support for TypeScript is supported
 - Whether you use `dangerfile.ts` or `dangerfile.js` is irrelevant, the environment matters more
+- TypeScript 7 moved its compiler into a native binary. Danger drives it through `typescript/sync`, which exists from
+  TypeScript 7.1 and needs Node 22.12 or newer (20.19 on the Node 20 line)
 
 ### TypeScript gotchas
 

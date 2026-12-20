@@ -16,6 +16,7 @@
 
 <!-- Your comment below this -->
 
+Dangerfiles written in TypeScript now transpile with TypeScript 7.1 and newer, which had moved the API Danger used (`ts.transpileModule is not a function`; 7.0 has no transpile API at all, so TypeScript is now an optional peer dependency that excludes 7.0). TypeScript 7 needs Node 22.12 or newer; the Danger JS GitHub Action image no longer pins TypeScript 6. - [@BenGearset]
 `danger local` no longer stops a rule that calls `danger.git.diffForFile` or `danger.git.linesOfCode()` on a created, renamed, or deleted file. The missing side of the diff reads as an empty string, as it does on GitHub, with no error log; a missing commit still logs the `git show` error. - [@fbartho]
 Large GitLab discussion comments can now be created and updated without failing with "414 Request-URI Too Large". - [@fbartho]
 
@@ -2118,6 +2119,7 @@ Not usable for others, only stubs of classes etc. - [@orta]
 [@awgeorge]: https://github.com/awgeorge
 [@azz]: https://github.com/azz
 [@bdotdub]: https://github.com/bdotdub
+[@BenGearset]: https://github.com/BenGearset
 [@bigkraig]: https://github.com/bigkraig
 [@boztopuz]: https://github.com/boztopuz
 [@buffcode]: https://github.com/buffcode

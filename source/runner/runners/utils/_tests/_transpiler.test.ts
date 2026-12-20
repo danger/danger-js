@@ -30,6 +30,81 @@ describe("typescriptify", () => {
   })
 })
 
+describe("typescriptify with TypeScript 7", () => {
+  // TypeScript 7's package root exports only a version; the compiler is reached through `typescript/sync`
+  const transpileModule = jest.fn((_content: string, _options: object) => ({ outputText: "transpiled" }))
+  const parseJsonConfigFileContent = jest.fn((_json: object, _options: object) => ({ options: {} }))
+  const fakeSync = {
+    API: class {
+      transpileModule = transpileModule
+      parseJsonConfigFileContent = parseJsonConfigFileContent
+    },
+    ModuleKind: { CommonJS: 1, ES2015: 5, ESNext: 99 },
+  }
+
+  const setup = (tsconfig?: object, syncFactory: () => unknown = () => fakeSync) => {
+    jest.resetModules()
+    jest.doMock("typescript", () => ({ version: "7.1.2", versionMajorMinor: "7.1" }))
+    jest.doMock("typescript/sync", syncFactory, { virtual: true })
+    const transpiler = require("../transpiler")
+    const mockedFS = require("fs")
+    if (tsconfig) {
+      mockedFS.existsSync.mockReturnValueOnce(true)
+      mockedFS.readFileSync.mockReturnValueOnce(JSON.stringify(tsconfig))
+    }
+    return transpiler.typescriptify as typeof typescriptify
+  }
+
+  beforeEach(() => {
+    transpileModule.mockClear()
+    parseJsonConfigFileContent.mockClear()
+  })
+  afterAll(() => {
+    jest.dontMock("typescript")
+    jest.dontMock("typescript/sync")
+  })
+
+  it("lets TypeScript convert the tsconfig, then forces commonjs output", () => {
+    const compilerOptions = { target: "ES2020", module: "esnext", jsx: "react-jsx", strict: true }
+    parseJsonConfigFileContent.mockReturnValueOnce({ options: { target: 7, module: 99, jsx: 4, strict: true } })
+    const ts7ify = setup({ compilerOptions })
+
+    expect(ts7ify("const a: number = 1", "/a/b")).toBe("transpiled")
+    expect(parseJsonConfigFileContent).toHaveBeenCalledWith(
+      { compilerOptions, files: [], include: [] },
+      { configDirectory: n("/a/b") }
+    )
+    expect(transpileModule).toHaveBeenCalledWith("const a: number = 1", {
+      compilerOptions: { target: 7, module: 1, jsx: 4, strict: true },
+    })
+  })
+
+  it("emits commonjs without a tsconfig, and es modules for a .mts dangerfile", () => {
+    const ts7ify = setup()
+    ts7ify("const a = 1", "/a/b")
+    ts7ify("const a = 1", "/a/b", true)
+    expect(transpileModule.mock.calls[0][1]).toEqual({ compilerOptions: { module: 1 } })
+    expect(transpileModule.mock.calls[1][1]).toEqual({ compilerOptions: { module: 5 } })
+  })
+
+  it("explains the Node requirement when require(esm) is what failed", () => {
+    const ts7ify = setup(undefined, () => {
+      throw Object.assign(new Error("require() of ES Module not supported"), { code: "ERR_REQUIRE_ESM" })
+    })
+    expect(() => ts7ify("const a = 1", "/a/b")).toThrow(/TypeScript 7 needs Node 22.12 or newer/)
+  })
+
+  it("reports other load failures without blaming Node", () => {
+    const ts7ify = setup(undefined, () => {
+      throw new Error("Cannot find module 'typescript/sync'")
+    })
+    expect(() => ts7ify("const a = 1", "/a/b")).toThrow(
+      /Cannot find module 'typescript\/sync'[\s\S]*TypeScript 7.1 and newer/
+    )
+    expect(() => ts7ify("const a = 1", "/a/b")).not.toThrow(/needs Node/)
+  })
+})
+
 /** Normalizes path to platform-specific */
 function n(p: string) {
   if (path.sep !== "/") {
