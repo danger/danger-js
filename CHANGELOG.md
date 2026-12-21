@@ -32,6 +32,8 @@ A changed line that starts with `--` or `++` (like `-- reason` in an eslint-disa
 `danger.git.modified_files` as a file name. `parse-diff` has been upgraded to 0.14.0, which reads these lines as part of
 the diff. Thanks to [@martin-randall-tanium] for finding the cause. - [@geographybuff]
 
+Bitbucket Cloud and Bitbucket Server: Danger now finds the pull request for a branch whose name contains `#`, `&` or `+` (for example `fix/#123`) when it looks the pull request up by branch, as on CodeBuild, Codeship and App Center. - [@nbhatt-atlassian]
+
 <!-- Your comment above this -->
 
 ## 14.2.0

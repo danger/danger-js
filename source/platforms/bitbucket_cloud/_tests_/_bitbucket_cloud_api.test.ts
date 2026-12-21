@@ -55,11 +55,22 @@ describe("API testing - BitBucket Cloud", () => {
     const result = await api.getPullRequestsFromBranch("branch")
 
     expect(api.fetch).toHaveBeenCalledWith(
-      `https://api.bitbucket.org/2.0/repositories/foo/bar/${encodeURI(`pullrequests?q=source.branch.name = "branch"`)}`,
+      `https://api.bitbucket.org/2.0/repositories/foo/bar/pullrequests?q=source.branch.name%20%3D%20%22branch%22`,
       { method: "GET", body: null, headers: expectedJSONHeaders },
       undefined
     )
     expect(result).toEqual([1])
+  })
+
+  it("getPullRequestsFromBranch encodes special characters in the branch name", async () => {
+    jsonResult = () => ({ isLastPage: true, values: [1] })
+    await api.getPullRequestsFromBranch("fix/#123&a+b")
+
+    expect(api.fetch).toHaveBeenCalledWith(
+      `https://api.bitbucket.org/2.0/repositories/foo/bar/pullrequests?q=source.branch.name%20%3D%20%22fix%2F%23123%26a%2Bb%22`,
+      { method: "GET", body: null, headers: expectedJSONHeaders },
+      undefined
+    )
   })
 
   it("getPullRequestInfo", async () => {
