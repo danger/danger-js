@@ -24,6 +24,10 @@ Large GitLab discussion comments can now be created and updated without failing 
 
 Gitbeaker has been upgraded to 43.8.0, and the declared minimum Node version is now 18.20.0. - [@SF97]
 
+A changed line that starts with `--` or `++` (like `-- reason` in an eslint-disable comment) no longer shows up in
+`danger.git.modified_files` as a file name. `parse-diff` has been upgraded to 0.14.0, which reads these lines as part of
+the diff. Thanks to [@martin-randall-tanium] for finding the cause. - [@geographybuff]
+
 <!-- Your comment above this -->
 
 ## 14.2.0
@@ -2146,6 +2150,7 @@ Not usable for others, only stubs of classes etc. - [@orta]
 [@fwal]: https://github.com/fwal
 [@g3offrey]: https://github.com/g3offrey
 [@gantman]: https://github.com/gantman
+[@geographybuff]: https://github.com/geographybuff
 [@glensc]: https://github.com/glensc
 [@gpetrioli]: https:/github.com/gpetrioli
 [@gzaripov]: https://github.com/gzaripov
@@ -2178,6 +2183,7 @@ Not usable for others, only stubs of classes etc. - [@orta]
 [@lucasmpaim]: https://github.com/lucasmpaim
 [@macklinu]: https://github.com/macklinu
 [@markelog]: https://github.com/markelog
+[@martin-randall-tanium]: https://github.com/martin-randall-tanium
 [@melvinvermeer]: https://github.com/melvinvermeer
 [@mifi]: https://github.com/ionutmiftode
 [@mlabrum]: https://github.com/mlabrum
