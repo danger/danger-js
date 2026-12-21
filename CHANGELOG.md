@@ -16,6 +16,9 @@
 
 <!-- Your comment below this -->
 
+Commit statuses on GitHub, Bitbucket Cloud, and Bitbucket Server are now posted against the CI run's commit SHA (such as
+`CIRCLE_SHA1` on CircleCI) instead of always targeting the latest commit on the pull request. - [@SMAbbasHussain]
+
 `danger local` no longer stops a rule that calls `danger.git.diffForFile` or `danger.git.linesOfCode()` on a created, renamed, or deleted file. The missing side of the diff reads as an empty string, as it does on GitHub, with no error log; a missing commit still logs the `git show` error. - [@fbartho]
 Large GitLab discussion comments can now be created and updated without failing with "414 Request-URI Too Large". - [@fbartho]
 
@@ -2217,6 +2220,7 @@ Not usable for others, only stubs of classes etc. - [@orta]
 [@sgtcoolguy]: https://github.com/sgtcoolguy
 [@sharkysharks]: https://github.com/sharkysharks
 [@shyim]: https://github.com/shyim
+[@SMAbbasHussain]: https://github.com/SMAbbasHussain
 [@snowe2010]: https://github.com/snowe2010
 [@socialpranker]: https://github.com/Socialpranker
 [@sogame]: https://github.com/sogame
