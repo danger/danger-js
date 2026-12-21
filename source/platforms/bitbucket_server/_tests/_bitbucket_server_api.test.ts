@@ -50,6 +50,18 @@ describe("API testing - BitBucket Server", () => {
     expect(result).toEqual([1])
   })
 
+  it("getPullRequestsFromBranch encodes special characters in the branch name", async () => {
+    jsonResult = () => ({ isLastPage: true, values: [1] })
+    await api.getPullRequestsFromBranch("fix/#123&a+b")
+
+    expect(api.fetch).toHaveBeenCalledWith(
+      `${host}/rest/api/1.0/projects/FOO/repos/BAR/pull-requests` +
+        `?at=refs/heads/fix%2F%23123%26a%2Bb&withProperties=false&withAttributes=false&start=0`,
+      { method: "GET", body: null, headers: expectedJSONHeaders },
+      undefined
+    )
+  })
+
   it("getPullRequestInfo", async () => {
     jsonResult = () => ({ pr: "info" })
     const result = await api.getPullRequestInfo()
@@ -409,11 +421,15 @@ describe("API testing - BitBucket Server", () => {
       .fn()
       .mockReturnValueOnce({
         status: 409,
-        ok: true,
+        ok: false,
         json: () => ({
-          errors: {
-            exceptionName: "com.atlassian.bitbucket.comment.CommentDeletionException",
-          },
+          errors: [
+            {
+              context: null,
+              message: "This comment has replies which must be deleted first.",
+              exceptionName: "com.atlassian.bitbucket.comment.CommentDeletionException",
+            },
+          ],
         }),
         text: () => textResult,
       })

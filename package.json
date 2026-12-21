@@ -162,7 +162,7 @@
     "micromatch": "^4.0.4",
     "node-cleanup": "^2.1.2",
     "override-require": "^1.1.1",
-    "parse-diff": "^0.7.0",
+    "parse-diff": "^0.14.0",
     "parse-github-url": "^1.0.2",
     "parse-link-header": "^2.0.0",
     "pinpoint": "^1.1.0",

@@ -38,7 +38,7 @@ it("generates a JSON-like commit message", () => {
 
   expect(logGitCommits).toHaveBeenCalledWith({
     number: expect.any(Number),
-    branch: `${base}...${head}`,
+    branch: `${base}..${head}`,
     fields: expect.any(Array),
   })
 

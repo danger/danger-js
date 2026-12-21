@@ -360,7 +360,13 @@ export class Executor {
     dangerID: string
   ) {
     const urlForInfo = issueURL || this.ciSource.ciRunURL
-    const successPosting = await this.platform.updateStatus(passed, messageForResults(results), urlForInfo, dangerID)
+    const successPosting = await this.platform.updateStatus(
+      passed,
+      messageForResults(results),
+      urlForInfo,
+      dangerID,
+      this.ciSource.commitHash
+    )
 
     if (!successPosting) {
       this.log("Could not add a commit status, the GitHub token for Danger does not have access rights.")
