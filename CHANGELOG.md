@@ -19,6 +19,8 @@
 Commit statuses on GitHub, Bitbucket Cloud, and Bitbucket Server are now posted against the CI run's commit SHA (such as
 `CIRCLE_SHA1` on CircleCI) instead of always targeting the latest commit on the pull request. - [@SMAbbasHussain]
 
+Bitbucket Server: when a Danger comment that someone has replied to is no longer needed, Danger now marks it "(Review Retracted)" instead of failing with "Failed to delete comment". - [@nbhatt-atlassian]
+
 `danger local` no longer stops a rule that calls `danger.git.diffForFile` or `danger.git.linesOfCode()` on a created, renamed, or deleted file. The missing side of the diff reads as an empty string, as it does on GitHub, with no error log; a missing commit still logs the `git show` error. - [@fbartho]
 Large GitLab discussion comments can now be created and updated without failing with "414 Request-URI Too Large". - [@fbartho]
 

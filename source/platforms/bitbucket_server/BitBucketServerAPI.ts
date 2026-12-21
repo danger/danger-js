@@ -29,15 +29,17 @@ export interface BitBucketRepoCredentials {
   token?: string
 }
 
-interface CommentDeletionException {
-  errors: {
-    content: null
-    message: string
-    exceptionName: "com.atlassian.bitbucket.comment.CommentDeletionException"
-  }
+interface BitBucketServerError {
+  context: string | null
+  message: string
+  exceptionName: string | null
 }
 
-type DeleteCommentResponse = CommentDeletionException
+// Bitbucket Server returns `errors` as an array:
+// https://docs.atlassian.com/bitbucket-server/rest/7.21.0/bitbucket-rest.html#errors-and-validation
+interface DeleteCommentResponse {
+  errors?: BitBucketServerError[]
+}
 
 export function bitbucketServerRepoCredentialsFromEnv(env: Env): BitBucketRepoCredentials {
   if (!env["DANGER_BITBUCKETSERVER_HOST"]) {
@@ -304,8 +306,9 @@ export class BitBucketServerAPI implements BitBucketServerAPIDSL {
     const res = await this.delete(path)
 
     if (res.status === 409) {
-      const errors = ((await res.json()) as DeleteCommentResponse).errors
-      if (errors.exceptionName === "com.atlassian.bitbucket.comment.CommentDeletionException") {
+      // A comment with replies can't be deleted, so retract it instead.
+      const { errors } = (await res.json()) as DeleteCommentResponse
+      if (errors?.some((e) => e.exceptionName === "com.atlassian.bitbucket.comment.CommentDeletionException")) {
         return this.updateComment({ id, version }, "(Review Retracted)")
       }
     }
