@@ -26,6 +26,8 @@ Large GitLab discussion comments can now be created and updated without failing 
 
 Gitbeaker has been upgraded to 43.8.0, and the declared minimum Node version is now 18.20.0. - [@SF97]
 
+Bitbucket Server: inline comments on lines after the first changed section of a file are now posted inline instead of being moved into the main comment. - [@nbhatt-atlassian]
+
 A changed line that starts with `--` or `++` (like `-- reason` in an eslint-disable comment) no longer shows up in
 `danger.git.modified_files` as a file name. `parse-diff` has been upgraded to 0.14.0, which reads these lines as part of
 the diff. Thanks to [@martin-randall-tanium] for finding the cause. - [@geographybuff]

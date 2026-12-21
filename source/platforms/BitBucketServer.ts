@@ -148,17 +148,19 @@ export class BitBucketServer implements Platform {
   findTypeOfLine = (git: GitDSL, line: number, path: string): Promise<string> => {
     return git.structuredDiffForFile(path).then((diff) => {
       return new Promise<string>((resolve, reject) => {
-        if (diff === undefined) {
+        if (!diff) {
           this.d("Diff not found for inline comment." + path + "#" + line + ". Diff: " + JSON.stringify(diff))
-          reject()
+          return reject()
         }
         let change
-        for (let chunk of diff!.chunks) {
+        for (let chunk of diff.chunks) {
           // Search for a change (that is not a deletion) and with given line. We want to look only for destination lines of a change
           change = chunk.changes.find(
             (c) => (c.type === "normal" && c.ln2 === line) || (c.type === "add" && c.ln === line)
           )
-          break
+          if (change) {
+            break
+          }
         }
         if (change === undefined) {
           this.d("change not found for inline comment line " + path + "#" + line + ".")
