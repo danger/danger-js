@@ -1,6 +1,9 @@
 import { Executor, ExecutorOptions } from "../Executor"
+import { Circle } from "../../ci_source/providers/Circle"
 import { FakeCI } from "../../ci_source/providers/Fake"
 import { FakePlatform } from "../../platforms/FakePlatform"
+import { GitHub } from "../../platforms/GitHub"
+import { GitHubAPI } from "../../platforms/github/GitHubAPI"
 import {
   emptyResults,
   failsResults,
@@ -465,7 +468,7 @@ describe("setup", () => {
     platform.updateStatus = jest.fn()
 
     await exec.handleResults(emptyResults, dsl.git)
-    expect(platform.updateStatus).toBeCalledWith(true, expect.any(String), undefined, defaultConfig.dangerID)
+    expect(platform.updateStatus).toBeCalledWith(true, expect.any(String), undefined, defaultConfig.dangerID, undefined)
   })
 
   it("Updates the status with success for a passed results", async () => {
@@ -481,7 +484,8 @@ describe("setup", () => {
       true,
       "Found some issues. Don't worry, everything is fixable.",
       undefined,
-      defaultConfig.dangerID
+      defaultConfig.dangerID,
+      undefined
     )
   })
 
@@ -498,7 +502,8 @@ describe("setup", () => {
       false,
       "Found some issues. Don't worry, everything is fixable.",
       undefined,
-      defaultConfig.dangerID
+      defaultConfig.dangerID,
+      undefined
     )
   })
 
@@ -514,7 +519,63 @@ describe("setup", () => {
     platform.updateStatus = jest.fn()
 
     await exec.handleResults(failsResults, dsl.git)
-    expect(platform.updateStatus).toBeCalledWith(expect.anything(), expect.anything(), ci.ciRunURL, expect.anything())
+    expect(platform.updateStatus).toBeCalledWith(
+      expect.anything(),
+      expect.anything(),
+      ci.ciRunURL,
+      expect.anything(),
+      undefined
+    )
+  })
+
+  it("Passes the commitHash from a CI source to the updateStatus", async () => {
+    const platform = new FakePlatform()
+    const ci: any = new FakeCI({})
+    ci.commitHash = "41ee21fb710533f380322143e0b83eace85215ac"
+
+    const exec = new Executor(ci, platform, inlineRunner, defaultConfig, new FakeProcces())
+    const dsl = await defaultDsl(platform)
+    platform.createComment = jest.fn()
+    platform.updateOrCreateComment = jest.fn()
+    platform.updateStatus = jest.fn()
+
+    await exec.handleResults(failsResults, dsl.git)
+    expect(platform.updateStatus).toBeCalledWith(
+      false,
+      expect.any(String),
+      undefined,
+      defaultConfig.dangerID,
+      "41ee21fb710533f380322143e0b83eace85215ac"
+    )
+  })
+
+  it("Associates GitHub commit status with CIRCLE_SHA1 instead of PR head SHA", async () => {
+    const ciSha = "41ee21fb710533f380322143e0b83eace85215ac"
+    const ci = new Circle({
+      CIRCLE_BUILD_NUM: "467700",
+      CIRCLE_PULL_REQUEST: "https://github.com/venuu/venuu/pull/11423",
+      CIRCLE_SHA1: ciSha,
+      CIRCLE_BUILD_URL: "https://circleci.com/gh/venuu/venuu/467700",
+    })
+    const api = new GitHubAPI(ci, "token")
+    api.getPullRequestInfo = jest.fn().mockResolvedValue({
+      head: { sha: "c995a322ff042af4574820728638a5450eed8cbf" },
+    })
+    api.fetch = jest.fn().mockResolvedValue({ ok: true })
+    const platform = GitHub(api)
+    platform.updateOrCreateComment = jest.fn().mockResolvedValue("https://github.com/venuu/venuu/pull/11423#comment-1")
+    platform.getInlineComments = jest.fn().mockResolvedValue([])
+
+    const exec = new Executor(ci, platform, inlineRunner, defaultConfig, new FakeProcces())
+    const dsl = await defaultDsl(new FakePlatform())
+    await exec.handleResults(failsResults, dsl.git)
+
+    expect(api.fetch).toHaveBeenCalledTimes(1)
+    expect(api.fetch).toHaveBeenCalledWith(
+      `https://api.github.com/repos/venuu/venuu/statuses/${ciSha}`,
+      expect.objectContaining({ method: "POST" }),
+      true
+    )
   })
 
   it("Doesn't update status when check publishing feature is disabled", async () => {
