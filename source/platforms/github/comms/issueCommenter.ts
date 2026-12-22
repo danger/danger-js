@@ -59,8 +59,9 @@ export const GitHubIssueCommenter = (api: GitHubAPI) => {
       passed: boolean | "pending",
       message: string,
       url?: string,
-      dangerID?: string
-    ): Promise<boolean> => api.updateStatus(passed, message, url, dangerID),
+      dangerID?: string,
+      commitHash?: string
+    ): Promise<boolean> => api.updateStatus(passed, message, url, dangerID, commitHash),
 
     /**
      * Gets inline comments for current PR

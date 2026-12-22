@@ -16,11 +16,31 @@
 
 <!-- Your comment below this -->
 
-Dangerfiles written in TypeScript now transpile with TypeScript 7.1 and newer, which had moved the API Danger used (`ts.transpileModule is not a function`). TypeScript 4 to 6 work as before. 7.0 has no transpile API, so Danger stops with an error that names 7.1 as the minimum. TypeScript 7 needs Node 22.12 or newer. TypeScript is now an optional peer dependency, which is never installed for you and accepts any version. The Danger JS GitHub Action image now ships TypeScript 7.1 instead of 6. - [@BenGearset]
+Dangerfiles written in TypeScript now work with TypeScript 7.1 and newer, instead of failing with `ts.transpileModule is not a function`. TypeScript 7 needs Node 22.12 or newer, and 7.0 is not supported. The GitHub Action image now ships TypeScript 7.1. - [@BenGearset]
+
+`danger.git.JSONDiffForFile` now gives `added` and `removed` when you delete an object from a JSON file. When a file has
+changes at two depths under the same key, it now gives one entry for that key. The order of the keys has no effect. -
+[@Stiven-Gjekaj]
+
+Commit statuses on GitHub, Bitbucket Cloud, and Bitbucket Server are now posted against the CI run's commit SHA (such as
+`CIRCLE_SHA1` on CircleCI) instead of always targeting the latest commit on the pull request. - [@SMAbbasHussain]
+
+Bitbucket Server: when a Danger comment that someone has replied to is no longer needed, Danger now marks it "(Review Retracted)" instead of failing with "Failed to delete comment". - [@nbhatt-atlassian]
+
 `danger local` no longer stops a rule that calls `danger.git.diffForFile` or `danger.git.linesOfCode()` on a created, renamed, or deleted file. The missing side of the diff reads as an empty string, as it does on GitHub, with no error log; a missing commit still logs the `git show` error. - [@fbartho]
 Large GitLab discussion comments can now be created and updated without failing with "414 Request-URI Too Large". - [@fbartho]
 
+`danger local` now reports the original paths of changed files correctly. Before, each one started with `'a/' --dst-prefix='b/'`, so `danger.git.deleted_files` listed `'a/' --dst-prefix='b/'deleted.txt`, `fileMatch` missed deleted files, and `diffForFile` returned `null` for them. Renamed files are also reported correctly for users with `diff.noprefix` set in their git config. - [@fbartho]
+
 Gitbeaker has been upgraded to 43.8.0, and the declared minimum Node version is now 18.20.0. - [@SF97]
+
+Bitbucket Server: inline comments on lines after the first changed section of a file are now posted inline instead of being moved into the main comment. - [@nbhatt-atlassian]
+
+A changed line that starts with `--` or `++` (like `-- reason` in an eslint-disable comment) no longer shows up in
+`danger.git.modified_files` as a file name. `parse-diff` has been upgraded to 0.14.0, which reads these lines as part of
+the diff. Thanks to [@martin-randall-tanium] for finding the cause. - [@geographybuff]
+
+Bitbucket Cloud and Bitbucket Server: Danger now finds the pull request for a branch whose name contains `#`, `&` or `+` (for example `fix/#123`) when it looks the pull request up by branch, as on CodeBuild, Codeship and App Center. - [@nbhatt-atlassian]
 
 <!-- Your comment above this -->
 
@@ -2145,6 +2165,7 @@ Not usable for others, only stubs of classes etc. - [@orta]
 [@fwal]: https://github.com/fwal
 [@g3offrey]: https://github.com/g3offrey
 [@gantman]: https://github.com/gantman
+[@geographybuff]: https://github.com/geographybuff
 [@glensc]: https://github.com/glensc
 [@gpetrioli]: https:/github.com/gpetrioli
 [@gzaripov]: https://github.com/gzaripov
@@ -2177,6 +2198,7 @@ Not usable for others, only stubs of classes etc. - [@orta]
 [@lucasmpaim]: https://github.com/lucasmpaim
 [@macklinu]: https://github.com/macklinu
 [@markelog]: https://github.com/markelog
+[@martin-randall-tanium]: https://github.com/martin-randall-tanium
 [@melvinvermeer]: https://github.com/melvinvermeer
 [@mifi]: https://github.com/ionutmiftode
 [@mlabrum]: https://github.com/mlabrum
@@ -2219,6 +2241,7 @@ Not usable for others, only stubs of classes etc. - [@orta]
 [@sgtcoolguy]: https://github.com/sgtcoolguy
 [@sharkysharks]: https://github.com/sharkysharks
 [@shyim]: https://github.com/shyim
+[@SMAbbasHussain]: https://github.com/SMAbbasHussain
 [@snowe2010]: https://github.com/snowe2010
 [@socialpranker]: https://github.com/Socialpranker
 [@sogame]: https://github.com/sogame
@@ -2227,6 +2250,7 @@ Not usable for others, only stubs of classes etc. - [@orta]
 [@steprescott]: https://github.com/steprescott
 [@stevemoser]: https://github.com/stevemoser
 [@stevenp]: https://github.com/stevenp
+[@Stiven-Gjekaj]: https://github.com/Stiven-Gjekaj
 [@sunshinejr]: https://github.com/sunshinejr
 [@Teamop]: https://github.com/Teamop
 [@thawankeane]: https://github.com/thawankeane
