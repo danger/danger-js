@@ -16,6 +16,8 @@
 
 <!-- Your comment below this -->
 
+Dangerfiles written in TypeScript now work with TypeScript 7.1 and newer, instead of failing with `ts.transpileModule is not a function`. TypeScript 7 needs Node 22.12 or newer, and 7.0 is not supported. The GitHub Action image now ships TypeScript 7.1. - [@BenGearset]
+
 `danger.git.JSONDiffForFile` now gives `added` and `removed` when you delete an object from a JSON file. When a file has
 changes at two depths under the same key, it now gives one entry for that key. The order of the keys has no effect. -
 [@Stiven-Gjekaj]
@@ -2137,6 +2139,7 @@ Not usable for others, only stubs of classes etc. - [@orta]
 [@awgeorge]: https://github.com/awgeorge
 [@azz]: https://github.com/azz
 [@bdotdub]: https://github.com/bdotdub
+[@BenGearset]: https://github.com/BenGearset
 [@bigkraig]: https://github.com/bigkraig
 [@boztopuz]: https://github.com/boztopuz
 [@buffcode]: https://github.com/buffcode

@@ -63,6 +63,20 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      - run: |
+          mkdir danger_ts7_test
+          cd danger_ts7_test
+          yarn init --yes
+          yarn add file:.. typescript@^7
+          printf 'import { warn } from "danger"\nconst count: number = 1\nwarn(`Transpiled by TypeScript ${count}`)\n' > dangerfile.ts
+          echo "Testing a TypeScript Dangerfile transpiled with TypeScript 7"
+          DEBUG="*" yarn danger ci --text-only
+          cd ..
+          rm -rf danger_ts7_test
+        name: "Make a TypeScript 7 app"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   undici:
     runs-on: ubuntu-latest
     strategy:
