@@ -18,7 +18,7 @@ import {
 import {
   template as githubResultsTemplate,
   inlineTemplate as githubResultsInlineTemplate,
-  fileLineToString,
+  fileLineToString as githubFileLineToString,
   messageForResultWithIssues as githubMessageForResultWithIssues,
 } from "./templates/githubIssueTemplate"
 import {
@@ -29,6 +29,7 @@ import {
 import {
   template as bitbucketCloudTemplate,
   inlineTemplate as bitbucketCloudInlineTemplate,
+  fileLineToString as bitbucketCloudFileLineToString,
   messageForResultWithIssues as bitbucketCloudMessageForResultWithIssues,
 } from "./templates/bitbucketCloudTemplate"
 import exceptionRaisedTemplate from "./templates/exceptionRaisedTemplate"
@@ -315,11 +316,7 @@ export class Executor {
         let comment
         if (process.env["DANGER_BITBUCKETSERVER_HOST"]) {
           comment = bitbucketServerTemplate(dangerID, mergedResults, commitID)
-        } else if (
-          process.env["DANGER_BITBUCKETCLOUD_OAUTH_KEY"] ||
-          process.env["DANGER_BITBUCKETCLOUD_USERNAME"] ||
-          process.env["DANGER_BITBUCKETCLOUD_REPO_ACCESSTOKEN"]
-        ) {
+        } else if (isBitbucketCloud()) {
           comment = bitbucketCloudTemplate(dangerID, mergedResults, commitID)
         } else {
           comment = githubResultsTemplate(dangerID, mergedResults, commitID)
@@ -408,6 +405,7 @@ export class Executor {
     let deleteComments = Array.isArray(previousComments) ? previousComments.filter((c) => c.ownedByDanger) : []
     let commentPromises: Promise<any>[] = []
     const inlineResultsForReview: DangerInlineResults[] = []
+    const fileLineToString = isBitbucketCloud() ? bitbucketCloudFileLineToString : githubFileLineToString
     for (let inlineResult of sortedInlineResults) {
       const index = deleteComments.findIndex((p) =>
         p.body.includes(fileLineToString(inlineResult.file, inlineResult.line))
@@ -490,7 +488,7 @@ export class Executor {
     let comment
     if (process.env["DANGER_BITBUCKETSERVER_HOST"]) {
       comment = bitbucketServerInlineTemplate(this.options.dangerID, results, inlineResults.file, inlineResults.line)
-    } else if (process.env["DANGER_BITBUCKETCLOUD_OAUTH_KEY"] || process.env["DANGER_BITBUCKETCLOUD_USERNAME"]) {
+    } else if (isBitbucketCloud()) {
       comment = bitbucketCloudInlineTemplate(this.options.dangerID, results, inlineResults.file, inlineResults.line)
     } else {
       comment = githubResultsInlineTemplate(this.options.dangerID, results, inlineResults.file, inlineResults.line)
@@ -515,13 +513,21 @@ export class Executor {
   }
 }
 
+const isBitbucketCloud = () =>
+  !process.env["DANGER_BITBUCKETSERVER_HOST"] &&
+  !!(
+    process.env["DANGER_BITBUCKETCLOUD_OAUTH_KEY"] ||
+    process.env["DANGER_BITBUCKETCLOUD_USERNAME"] ||
+    process.env["DANGER_BITBUCKETCLOUD_REPO_ACCESSTOKEN"]
+  )
+
 const messageForResults = (results: DangerResults) => {
   if (!results.fails.length && !results.warnings.length) {
     return `All green. ${compliment()}`
   } else {
     if (process.env["DANGER_BITBUCKETSERVER_HOST"]) {
       return bitbucketMessageForResultWithIssues
-    } else if (process.env["DANGER_BITBUCKETCLOUD_OAUTH_KEY"] || process.env["DANGER_BITBUCKETCLOUD_USERNAME"]) {
+    } else if (isBitbucketCloud()) {
       return bitbucketCloudMessageForResultWithIssues
     } else {
       return githubMessageForResultWithIssues
