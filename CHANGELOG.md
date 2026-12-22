@@ -40,6 +40,9 @@ the diff. Thanks to [@martin-randall-tanium] for finding the cause. - [@geograph
 
 Bitbucket Cloud and Bitbucket Server: Danger now finds the pull request for a branch whose name contains `#`, `&` or `+` (for example `fix/#123`) when it looks the pull request up by branch, as on CodeBuild, Codeship and App Center. - [@nbhatt-atlassian]
 
+Fix `danger ci`, `danger pr`, and `danger local` failing with `Script not found "runner"` when run natively under Bun
+(`bunx --bun danger`). - [@fbartho]
+
 <!-- Your comment above this -->
 
 ## 14.2.0
