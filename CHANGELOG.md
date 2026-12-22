@@ -16,6 +16,10 @@
 
 <!-- Your comment below this -->
 
+<!-- Your comment above this -->
+
+## 14.2.1
+
 Dangerfiles written in TypeScript now work with TypeScript 7.1 and newer, instead of failing with `ts.transpileModule is not a function`. TypeScript 7 needs Node 22.12 or newer, and 7.0 is not supported. The GitHub Action image now ships TypeScript 7.1. - [@BenGearset]
 
 `danger.git.JSONDiffForFile` now gives `added` and `removed` when you delete an object from a JSON file. When a file has
@@ -28,6 +32,7 @@ Commit statuses on GitHub, Bitbucket Cloud, and Bitbucket Server are now posted 
 Bitbucket Server: when a Danger comment that someone has replied to is no longer needed, Danger now marks it "(Review Retracted)" instead of failing with "Failed to delete comment". - [@nbhatt-atlassian]
 
 `danger local` no longer stops a rule that calls `danger.git.diffForFile` or `danger.git.linesOfCode()` on a created, renamed, or deleted file. The missing side of the diff reads as an empty string, as it does on GitHub, with no error log; a missing commit still logs the `git show` error. - [@fbartho]
+
 Large GitLab discussion comments can now be created and updated without failing with "414 Request-URI Too Large". - [@fbartho]
 
 `danger local` now reports the original paths of changed files correctly. Before, each one started with `'a/' --dst-prefix='b/'`, so `danger.git.deleted_files` listed `'a/' --dst-prefix='b/'deleted.txt`, `fileMatch` missed deleted files, and `diffForFile` returned `null` for them. Renamed files are also reported correctly for users with `diff.noprefix` set in their git config. - [@fbartho]
@@ -41,8 +46,6 @@ A changed line that starts with `--` or `++` (like `-- reason` in an eslint-disa
 the diff. Thanks to [@martin-randall-tanium] for finding the cause. - [@geographybuff]
 
 Bitbucket Cloud and Bitbucket Server: Danger now finds the pull request for a branch whose name contains `#`, `&` or `+` (for example `fix/#123`) when it looks the pull request up by branch, as on CodeBuild, Codeship and App Center. - [@nbhatt-atlassian]
-
-<!-- Your comment above this -->
 
 ## 14.2.0
 
