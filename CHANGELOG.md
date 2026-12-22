@@ -16,9 +16,11 @@
 
 <!-- Your comment below this -->
 
-Bitbucket Cloud: inline comments no longer start with a visible `<!-- ... -->` block when you use `DANGER_BITBUCKETCLOUD_REPO_ACCESSTOKEN`. Danger now also updates its existing inline comments on every run, instead of deleting and posting them again. - [@inj-src]
-
 <!-- Your comment above this -->
+
+## 14.2.2
+
+Bitbucket Cloud: inline comments no longer start with a visible `<!-- ... -->` block when you use `DANGER_BITBUCKETCLOUD_REPO_ACCESSTOKEN`. Danger now also updates its existing inline comments on every run, instead of deleting and posting them again. - [@inj-src]
 
 ## 14.2.1
 
