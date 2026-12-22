@@ -4,7 +4,7 @@
         "ApprovedByEntity": {
             "properties": {
                 "user": {
-                    "$ref": "#/definitions/MappedOmit<UserSchema,\"created_at\">"
+                    "$ref": "#/definitions/MappedOmit<SimpleUserSchema,\"created_at\">"
                 }
             },
             "type": "object"
@@ -1124,11 +1124,16 @@
         },
         "ExpandedMergeRequestSchema": {
             "properties": {
-                "approvals_before_merge": {},
+                "approvals_before_merge": {
+                    "type": [
+                        "null",
+                        "number"
+                    ]
+                },
                 "assignee": {
                     "anyOf": [
                         {
-                            "$ref": "#/definitions/MappedOmit<UserSchema,\"created_at\">"
+                            "$ref": "#/definitions/MappedOmit<SimpleUserSchema,\"created_at\">"
                         },
                         {
                             "type": "null"
@@ -1139,7 +1144,7 @@
                     "anyOf": [
                         {
                             "items": {
-                                "$ref": "#/definitions/MappedOmit<UserSchema,\"created_at\">"
+                                "$ref": "#/definitions/MappedOmit<SimpleUserSchema,\"created_at\">"
                             },
                             "type": "array"
                         },
@@ -1149,7 +1154,7 @@
                     ]
                 },
                 "author": {
-                    "$ref": "#/definitions/MappedOmit<UserSchema,\"created_at\">"
+                    "$ref": "#/definitions/MappedOmit<SimpleUserSchema,\"created_at\">"
                 },
                 "blocking_discussions_resolved": {
                     "type": "boolean"
@@ -1158,19 +1163,15 @@
                     "type": "string"
                 },
                 "closed_at": {
-                    "anyOf": [
-                        {
-                            "$ref": "#/definitions/MappedOmit<UserSchema,\"created_at\">"
-                        },
-                        {
-                            "type": "null"
-                        }
+                    "type": [
+                        "null",
+                        "string"
                     ]
                 },
                 "closed_by": {
                     "anyOf": [
                         {
-                            "$ref": "#/definitions/MappedOmit<UserSchema,\"created_at\">"
+                            "$ref": "#/definitions/MappedOmit<SimpleUserSchema,\"created_at\">"
                         },
                         {
                             "type": "null"
@@ -1181,6 +1182,28 @@
                     "type": "string"
                 },
                 "description": {
+                    "type": [
+                        "null",
+                        "string"
+                    ]
+                },
+                "detailed_merge_status": {
+                    "enum": [
+                        "blocked_status",
+                        "broken_status",
+                        "checking",
+                        "ci_must_pass",
+                        "ci_still_running",
+                        "discussions_not_resolved",
+                        "draft_status",
+                        "external_status_checks",
+                        "jira_association_missing",
+                        "mergeable",
+                        "not_approved",
+                        "not_open",
+                        "policies_denied",
+                        "unchecked"
+                    ],
                     "type": "string"
                 },
                 "diff_refs": {
@@ -1235,7 +1258,10 @@
                             "type": "array"
                         },
                         {
-                            "type": "null"
+                            "items": {
+                                "$ref": "#/definitions/SimpleLabelSchema"
+                            },
+                            "type": "array"
                         }
                     ]
                 },
@@ -1285,7 +1311,7 @@
                 "merged_by": {
                     "anyOf": [
                         {
-                            "$ref": "#/definitions/MappedOmit<UserSchema,\"created_at\">"
+                            "$ref": "#/definitions/MappedOmit<SimpleUserSchema,\"created_at\">"
                         },
                         {
                             "type": "null"
@@ -1312,8 +1338,17 @@
                         }
                     ]
                 },
+                "prepared_at": {
+                    "type": [
+                        "null",
+                        "string"
+                    ]
+                },
                 "project_id": {
                     "type": "number"
+                },
+                "rebase_in_progress": {
+                    "type": "boolean"
                 },
                 "reference": {
                     "type": "string"
@@ -1325,7 +1360,7 @@
                     "anyOf": [
                         {
                             "items": {
-                                "$ref": "#/definitions/MappedOmit<UserSchema,\"created_at\">"
+                                "$ref": "#/definitions/MappedOmit<SimpleUserSchema,\"created_at\">"
                             },
                             "type": "array"
                         },
@@ -1487,7 +1522,7 @@
                     "type": "string"
                 },
                 "user": {
-                    "$ref": "#/definitions/MappedOmit<UserSchema,\"created_at\">"
+                    "$ref": "#/definitions/MappedOmit<SimpleUserSchema,\"created_at\">"
                 },
                 "web_url": {
                     "type": "string"
@@ -2019,7 +2054,7 @@
             },
             "type": "object"
         },
-        "MappedOmit<UserSchema,\"created_at\">": {
+        "MappedOmit<SimpleUserSchema,\"created_at\">": {
             "properties": {
                 "avatar_url": {
                     "type": "string"
@@ -2185,6 +2220,32 @@
                 },
                 "repoSlug": {
                     "description": "A path like \"artsy/eigen\"",
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "SimpleLabelSchema": {
+            "properties": {
+                "color": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": [
+                        "null",
+                        "string"
+                    ]
+                },
+                "description_html": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "number"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "text_color": {
                     "type": "string"
                 }
             },
