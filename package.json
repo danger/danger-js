@@ -174,7 +174,7 @@
     "undici": "^7.16.0"
   },
   "peerDependencies": {
-    "typescript": "<7.0.0 || >=7.1.0",
+    "typescript": "*",
     "undici": "^6.28.0 || ^7 || ^8"
   },
   "peerDependenciesMeta": {
