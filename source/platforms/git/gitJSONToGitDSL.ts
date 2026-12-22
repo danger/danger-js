@@ -117,10 +117,19 @@ export const gitJSONToGitDSL = (gitJSONRep: GitJSONDSL, config: GitJSONToGitDSLC
     // The before and after of a path also contain all the changes below that path.
     // Thus we remove each path that is below another path, and we remove duplicate paths.
     // This gives the same result for each order of the keys in the file.
-    const isBelow = (path: string, parent: string) => path.startsWith(parent + "/")
-    const entryPaths = backAStepPaths.filter(
-      (path, index) => backAStepPaths.indexOf(path) === index && !backAStepPaths.some((other) => isBelow(path, other))
-    )
+    const uniquePaths = new Set(backAStepPaths)
+    const hasEntryAbove = (path: string) => {
+      if (path !== "" && uniquePaths.has("")) {
+        return true
+      }
+      for (let i = path.lastIndexOf("/"); i > 0; i = path.lastIndexOf("/", i - 1)) {
+        if (uniquePaths.has(path.slice(0, i))) {
+          return true
+        }
+      }
+      return false
+    }
+    const entryPaths = Array.from(uniquePaths).filter((path) => !hasEntryAbove(path))
 
     return entryPaths.reduce((accumulator, backAStepPath) => {
       const diff: any = {
