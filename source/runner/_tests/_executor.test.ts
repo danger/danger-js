@@ -20,6 +20,10 @@ import { jsonToDSL } from "../jsonToDSL"
 import { DangerDSLType } from "../../dsl/DangerDSL"
 import { singleViolationSingleFileResults } from "../../dsl/_tests/fixtures/ExampleDangerResults"
 import { inlineTemplate } from "../templates/githubIssueTemplate"
+import {
+  inlineTemplate as bitbucketCloudInlineTemplate,
+  messageForResultWithIssues as bitbucketCloudMessageForResultWithIssues,
+} from "../templates/bitbucketCloudTemplate"
 import { DangerResults, inlineResultsIntoResults, resultsIntoInlineResults } from "../../dsl/DangerResults"
 
 const defaultConfig: ExecutorOptions = {
@@ -356,6 +360,54 @@ describe("setup", () => {
     await exec.handleResults(newResults, dsl.git)
     expect(platform.updateInlineComment).not.toBeCalled()
     expect(platform.createInlineComment).not.toBeCalled()
+  })
+
+  describe.each([
+    "DANGER_BITBUCKETCLOUD_OAUTH_KEY",
+    "DANGER_BITBUCKETCLOUD_USERNAME",
+    "DANGER_BITBUCKETCLOUD_REPO_ACCESSTOKEN",
+  ])("on Bitbucket Cloud with %s", (envName) => {
+    const originalEnv = process.env
+
+    beforeEach(() => {
+      process.env = { ...originalEnv, [envName]: "value" }
+      delete process.env["DANGER_BITBUCKETSERVER_HOST"]
+    })
+
+    afterEach(() => {
+      process.env = originalEnv
+    })
+
+    it("Creates inline comments and the status with the Bitbucket Cloud templates", async () => {
+      const platform = new FakePlatform()
+      const exec = new Executor(new FakeCI({}), platform, inlineRunner, defaultConfig, new FakeProcces())
+      const { file, line } = resultsIntoInlineResults(inlineWarnResults)[0]
+      platform.createInlineComment = jest.fn().mockResolvedValue({})
+      platform.updateStatus = jest.fn().mockResolvedValue(true)
+
+      await exec.handleResults(inlineWarnResults, {} as any)
+
+      const comment = bitbucketCloudInlineTemplate(defaultConfig.dangerID, inlineWarnResults, file, line)
+      expect(platform.createInlineComment).toBeCalledWith(expect.anything(), comment, file, line)
+      expect((platform.updateStatus as jest.Mock).mock.calls[0][1]).toEqual(bitbucketCloudMessageForResultWithIssues)
+    })
+
+    it("Updates the existing inline comment instead of deleting and recreating it", async () => {
+      const platform = new FakePlatform()
+      const exec = new Executor(new FakeCI({}), platform, inlineRunner, defaultConfig, new FakeProcces())
+      const { file, line } = resultsIntoInlineResults(inlineWarnResults)[0]
+      const body = bitbucketCloudInlineTemplate(defaultConfig.dangerID, inlineWarnResults, file, line)
+      platform.getInlineComments = jest.fn().mockResolvedValue([{ id: "1234", body, ownedByDanger: true }])
+      platform.updateInlineComment = jest.fn().mockResolvedValue({})
+      platform.createInlineComment = jest.fn().mockResolvedValue({})
+      platform.deleteInlineComment = jest.fn().mockResolvedValue(true)
+
+      await exec.handleResults(inlineFailResults, {} as any)
+
+      expect(platform.updateInlineComment).toHaveBeenCalledTimes(1)
+      expect(platform.createInlineComment).not.toBeCalled()
+      expect(platform.deleteInlineComment).not.toBeCalled()
+    })
   })
 
   it("Creates new inline comment as none of the old ones was for this file/line", async () => {
