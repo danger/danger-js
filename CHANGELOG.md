@@ -16,6 +16,9 @@
 
 <!-- Your comment below this -->
 
+`danger.git.linesOfCode` no longer downloads every changed file, so it makes far fewer API requests. Reading the diffs of
+many files and posting many inline comments are also faster on large pull requests. - [@inj-src]
+
 <!-- Your comment above this -->
 
 ## 14.2.2
