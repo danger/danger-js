@@ -37,6 +37,11 @@ export interface GitJSONToGitDSLConfig {
   /** A promise which will return the diff string content for a file between shas */
   getFullDiff?: (base: string, head: string, staging?: boolean) => Promise<string>
   getStructuredDiffForFile?: (base: string, head: string, filename: string) => Promise<GitStructuredDiff>
+  /**
+   * A promise which will return the number of changed lines per file. For platforms which leave the
+   * text of a large diff out of the full diff, but still know how many lines were changed.
+   */
+  getChangedLineCounts?: () => Promise<Map<string, number>>
 }
 
 export type GitStructuredDiff = Pick<parseDiff.File, "chunks" | "from" | "to">[]
@@ -197,7 +202,25 @@ export const gitJSONToGitDSL = (gitJSONRep: GitJSONDSL, config: GitJSONToGitDSLC
     additions = modifiedLines.reduce((mem, value) => mem + value[0], additions)
     deletions = modifiedLines.reduce((mem, value) => mem + value[1], deletions)
 
-    return additions + deletions
+    const paths = [...gitJSONRep.created_files, ...gitJSONRep.modified_files, ...gitJSONRep.deleted_files]
+    const diffs = [...createdFilesDiffs, ...modifiedFilesDiffs, ...deletedFilesDiffs]
+    const pathsWithoutDiff = paths.filter(isPatternMatch).filter((_, index) => !diffs[index]?.diff)
+
+    return additions + deletions + (await changedLinesWithoutDiff(pathsWithoutDiff))
+  }
+
+  const getChangedLineCounts = config.getChangedLineCounts && memoize(config.getChangedLineCounts)
+
+  /**
+   * Counts the changed lines of files which have no text in the diff, like a large deleted lockfile on GitHub.
+   */
+  const changedLinesWithoutDiff = async (paths: string[]) => {
+    if (!getChangedLineCounts || paths.length === 0) {
+      return 0
+    }
+
+    const counts = await getChangedLineCounts()
+    return paths.reduce((sum, path) => sum + (counts.get(path) ?? 0), 0)
   }
 
   const byType =

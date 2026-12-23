@@ -56,6 +56,11 @@ export const gitHubGitDSL = (github: GitHubDSL, json: GitJSONDSL, githubAPI?: Gi
     headSHA: github.pr.head.sha,
     getFileContents: github.utils.fileContents,
     getFullDiff: ghAPI.getPullRequestDiff,
+    getChangedLineCounts: async () => {
+      // getPullRequestFiles logs the error, and the other files can still be counted
+      const files = await ghAPI.getPullRequestFiles().catch(() => [])
+      return new Map(files.map((file): [string, number] => [file.filename, file.additions + file.deletions]))
+    },
   }
 
   d("Setting up git DSL with: ", config)
