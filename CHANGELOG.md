@@ -16,6 +16,9 @@
 
 <!-- Your comment below this -->
 
+On GitHub, `danger.git.linesOfCode` now counts files whose diff is too large for GitHub to return, such as a deleted
+lockfile. Before, these files counted as zero lines. - [@Claniel]
+
 <!-- Your comment above this -->
 
 ## 14.2.2
@@ -2151,6 +2154,7 @@ Not usable for others, only stubs of classes etc. - [@orta]
 [@boztopuz]: https://github.com/boztopuz
 [@buffcode]: https://github.com/buffcode
 [@caffodian]: https://github.com/caffodian
+[@Claniel]: https://github.com/Claniel
 [@codestergit]: https://github.com/codestergit
 [@cwright017]: https://github.com/Cwright017
 [@cysp]: https://github.com/cysp
