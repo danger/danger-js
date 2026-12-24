@@ -10,7 +10,8 @@ export const localGetFileAtSHA = (path: string, _repo: string | undefined, sha: 
     const args = ["show", `${sha}:${path}`]
     d(`git ${args.join(" ")}`)
 
-    execFile("git", args, (err, stdout, _stderr) => {
+    // Node stops reading at 1 MiB by default, which a lockfile can easily exceed.
+    execFile("git", args, { maxBuffer: Infinity }, (err, stdout, _stderr) => {
       if (!err) {
         return done(stdout)
       }

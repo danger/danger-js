@@ -3,15 +3,17 @@ import { execFile } from "child_process"
 import { gitJSONToGitDSL } from "../gitJSONToGitDSL"
 import { localGetFileAtSHA } from "../localGetFileAtSHA"
 
+type ExecFileCallback = (err: Error | null, stdout: string, stderr: string) => void
+
 jest.mock("child_process", () => ({
   __esModule: true,
-  execFile: jest.fn((_cmd, _args, callback) => callback(null, "", "")),
+  execFile: jest.fn((_cmd, _args, _options, callback) => callback(null, "", "")),
 }))
 
 it("invokes git via execFile with an argv array (no shell)", async () => {
   await localGetFileAtSHA("src/index.ts", undefined, "abc123")
 
-  expect(execFile).toHaveBeenCalledWith("git", ["show", "abc123:src/index.ts"], expect.any(Function))
+  expect(execFile).toHaveBeenCalledWith("git", ["show", "abc123:src/index.ts"], expect.anything(), expect.any(Function))
 })
 
 it("passes a malicious file path as a single literal argument so it cannot inject commands", async () => {
@@ -22,7 +24,7 @@ it("passes a malicious file path as a single literal argument so it cannot injec
 
   // The whole `sha:path` must arrive as one argv entry — never split into a
   // shell command — so the metacharacters are inert.
-  expect(execFile).toHaveBeenCalledWith("git", ["show", `master:${evilPath}`], expect.any(Function))
+  expect(execFile).toHaveBeenCalledWith("git", ["show", `master:${evilPath}`], expect.anything(), expect.any(Function))
 })
 
 afterEach(() => jest.restoreAllMocks())
@@ -32,8 +34,9 @@ it("resolves diffForFile for a file created after the base SHA", async () => {
   jest.mocked(execFile).mockImplementation(((
     _cmd: string,
     args: string[],
-    callback: (err: Error | null, stdout: string, stderr: string) => void
+    ...rest: [unknown, ExecFileCallback] | [ExecFileCallback]
   ) => {
+    const callback = rest[rest.length - 1] as ExecFileCallback
     if (args[1] === "base:created.txt") {
       callback(new Error("fatal: path 'created.txt' exists on disk, but not in 'base'"), "", "")
     } else {
@@ -68,8 +71,9 @@ it("logs and resolves with an empty string when the commit is missing", async ()
   jest.mocked(execFile).mockImplementation(((
     _cmd: string,
     _args: string[],
-    callback: (err: Error | null, stdout: string, stderr: string) => void
+    ...rest: [unknown, ExecFileCallback] | [ExecFileCallback]
   ) => {
+    const callback = rest[rest.length - 1] as ExecFileCallback
     callback(new Error("git failed"), "", "")
   }) as unknown as typeof execFile)
 
@@ -83,3 +87,20 @@ it("logs and resolves with an empty string when the commit is missing", async ()
   )
   expect(consoleError).toHaveBeenCalledWith(expect.stringContaining("Could not get the file a.txt from git at nope"))
 }, 1000)
+
+it("reads a file larger than the default output limit of execFile", async () => {
+  const size = 2 * 1024 * 1024
+  const { execFile: realExecFile } = jest.requireActual<typeof import("child_process")>("child_process")
+  jest
+    .mocked(execFile)
+    .mockImplementation(((_cmd: string, _args: string[], ...rest: [any, any]) =>
+      realExecFile(
+        process.execPath,
+        ["-e", `process.stdout.write("a".repeat(${size}))`],
+        ...rest
+      )) as unknown as typeof execFile)
+
+  const contents = await localGetFileAtSHA("package-lock.json", undefined, "HEAD")
+
+  expect(contents).toHaveLength(size)
+})

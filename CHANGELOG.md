@@ -16,6 +16,8 @@
 
 <!-- Your comment below this -->
 
+`danger local` can now read files larger than 1 MB. `danger.git.diffForFile` and `danger.git.JSONDiffForFile` treated a file of that size, such as a big `package-lock.json`, as if it was empty. - [@tm-droid]
+
 <!-- Your comment above this -->
 
 ## 14.2.2
@@ -2265,6 +2267,7 @@ Not usable for others, only stubs of classes etc. - [@orta]
 [@thii]: https://github.com/thii
 [@tibdex]: https://github.com/tibdex
 [@tim3trick]: https://github.com/tim3trick
+[@tm-droid]: https://github.com/tm-droid
 [@tomstrepsil: https://github.com/TomStrepsil]
 [@tychota]: <https://github.com/tychota>
 [@urkle]: <https://github.com/urkle>
