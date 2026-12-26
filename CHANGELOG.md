@@ -16,6 +16,8 @@
 
 <!-- Your comment below this -->
 
+`danger local` now includes the body and trailers of each commit in `danger.git.commits`, so rules can check breaking change notes. - [@Valexander7]
+
 <!-- Your comment above this -->
 
 ## 14.2.2
@@ -2268,6 +2270,7 @@ Not usable for others, only stubs of classes etc. - [@orta]
 [@tomstrepsil: https://github.com/TomStrepsil]
 [@tychota]: <https://github.com/tychota>
 [@urkle]: <https://github.com/urkle>
+[@Valexander7]: <https://github.com/Valexander7>
 [@valscion]: <https://github.com/valscion>
 [@wardpeet]: <https://github.com/wardpeet>
 [@watchinharrison]: <https://github.com/watchinharrison>
