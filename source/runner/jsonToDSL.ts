@@ -30,8 +30,8 @@ export const jsonToDSL = async (dsl: DangerDSLJSONType, source: CISource): Promi
   // In a GitHub Action you could be running on other event types
   d(`Creating ${source && source.useEventDSL ? "event" : "pr"} DSL from JSON`)
 
-  const api = apiForDSL(dsl)
   const platformExists = [dsl.github, dsl.bitbucket_server, dsl.gitlab, dsl.bitbucket_cloud].some((p) => !!p)
+  const api = platformExists ? apiForDSL(dsl) : undefined
   const github = dsl.github && githubJSONToGitHubDSL(dsl.github, api as Octokit)
   const bitbucket_server =
     dsl.bitbucket_server && bitbucketServerJSONToBitBucketServerDSL(dsl.bitbucket_server, api as BitBucketServerAPI)
