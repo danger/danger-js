@@ -16,6 +16,8 @@
 
 <!-- Your comment below this -->
 
+On Bitbucket Cloud, a message with a file path and no line number now appears on the file and can be updated on later runs. - [@Valexander7]
+
 <!-- Your comment above this -->
 
 ## 14.2.2
@@ -2268,6 +2270,7 @@ Not usable for others, only stubs of classes etc. - [@orta]
 [@tomstrepsil: https://github.com/TomStrepsil]
 [@tychota]: <https://github.com/tychota>
 [@urkle]: <https://github.com/urkle>
+[@Valexander7]: <https://github.com/Valexander7>
 [@valscion]: <https://github.com/valscion>
 [@wardpeet]: <https://github.com/wardpeet>
 [@watchinharrison]: <https://github.com/watchinharrison>
