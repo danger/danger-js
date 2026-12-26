@@ -16,6 +16,8 @@
 
 <!-- Your comment below this -->
 
+`danger local` no longer crashes when Bitbucket Server or Bitbucket Cloud environment variables are set. - [@Cohenjikan]
+
 <!-- Your comment above this -->
 
 ## 14.2.2
@@ -2152,6 +2154,7 @@ Not usable for others, only stubs of classes etc. - [@orta]
 [@buffcode]: https://github.com/buffcode
 [@caffodian]: https://github.com/caffodian
 [@codestergit]: https://github.com/codestergit
+[@Cohenjikan]: https://github.com/Cohenjikan
 [@cwright017]: https://github.com/Cwright017
 [@cysp]: https://github.com/cysp
 [@danielrosenwasser]: https://github.com/DanielRosenwasser
