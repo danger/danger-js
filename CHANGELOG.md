@@ -16,6 +16,8 @@
 
 <!-- Your comment below this -->
 
+GitLab: `danger.gitlab.mr.description` is now an empty string for a merge request without a description, instead of `null`. A rule such as `danger.gitlab.mr.description.includes("...")` no longer stops Danger with a `TypeError`. - [@geographybuff]
+
 <!-- Your comment above this -->
 
 ## 14.2.2
