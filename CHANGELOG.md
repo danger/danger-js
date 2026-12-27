@@ -16,6 +16,9 @@
 
 <!-- Your comment below this -->
 
+Log a clear error or warning when a comment exceeds GitLab's or GitHub's PR/MR comment character or payload limit,
+including the comment length, server limit, and advice to reduce Dangerfile output. - [@SMAbbasHussain]
+
 <!-- Your comment above this -->
 
 ## 14.2.2

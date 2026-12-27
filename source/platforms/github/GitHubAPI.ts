@@ -8,6 +8,45 @@ import { api as fetch } from "../../api/fetch"
 import type { FetchResponse } from "../../api/fetch"
 import { RepoMetaData } from "../../dsl/RepoMetaData"
 import { CheckOptions } from "./comms/checks/resultsToCheck"
+import {
+  formatCommentLimitMessage,
+  GITHUB_COMMENT_CHARACTER_LIMIT,
+  normalizeCommentErrorDetails,
+} from "../commentLimit"
+
+function warnIfCommentLimitExceeded(status: number | undefined, rawBody: unknown, comment: string): void {
+  if (status !== 413 && status !== 422) {
+    return
+  }
+  const message = formatCommentLimitMessage({
+    platform: "GitHub",
+    commentLength: comment.length,
+    defaultLimit: GITHUB_COMMENT_CHARACTER_LIMIT,
+    status,
+    details: normalizeCommentErrorDetails(rawBody),
+  })
+  if (message) {
+    console.warn(message)
+  }
+}
+
+async function parseCommentResponse(res: FetchResponse, comment: string): Promise<any> {
+  const isLimitCandidate = res.status === 413 || res.status === 422
+  const cloned = isLimitCandidate && typeof res.clone === "function" ? res.clone() : undefined
+  try {
+    const data = await res.json()
+    if (isLimitCandidate) {
+      warnIfCommentLimitExceeded(res.status, data, comment)
+    }
+    return data
+  } catch (error) {
+    if (isLimitCandidate) {
+      const text = cloned && typeof cloned.text === "function" ? await cloned.text() : ""
+      warnIfCommentLimitExceeded(res.status, text, comment)
+    }
+    throw error
+  }
+}
 
 // The Handle the API specific parts of the github
 
@@ -147,7 +186,7 @@ export class GitHubAPI {
       }
     )
 
-    return res.json()
+    return parseCommentResponse(res, comment)
   }
 
   deleteCommentWithID = async (id: string): Promise<boolean> => {
@@ -205,7 +244,7 @@ export class GitHubAPI {
       }
     )
 
-    return res.json()
+    return parseCommentResponse(res, comment)
   }
 
   postInlinePRComment = async (comment: string, commitId: string, path: string, position: number) => {

@@ -486,4 +486,99 @@ describe("Bots", () => {
     const userID = await api.getUserID()
     expect(userID).toBe(41898282)
   })
+
+  describe("comment character limit logging", () => {
+    afterEach(() => {
+      jest.restoreAllMocks()
+    })
+
+    it("warns clearly when postPRComment hits GitHub's 65536 character limit", async () => {
+      const comment = "a".repeat(70_000)
+      const payload = {
+        message: "Validation Failed",
+        errors: [
+          {
+            resource: "IssueComment",
+            code: "custom",
+            field: "body",
+            message: "body is too long (maximum is 65536 characters)",
+          },
+        ],
+      }
+      api.post = jest.fn().mockResolvedValue({
+        ok: false,
+        status: 422,
+        json: jest.fn().mockResolvedValue(payload),
+      }) as any
+      const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => undefined)
+
+      const result = await api.postPRComment(comment)
+
+      expect(result).toEqual(payload)
+      expect(warnSpy).toHaveBeenCalledWith(expect.stringMatching(/70000 characters.*65536 characters/))
+    })
+
+    it("warns clearly when updateCommentWithID receives HTTP 413", async () => {
+      const comment = "b".repeat(70_000)
+      const payload = { message: "Payload Too Large" }
+      api.patch = jest.fn().mockResolvedValue({
+        ok: false,
+        status: 413,
+        json: jest.fn().mockResolvedValue(payload),
+      }) as any
+      const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => undefined)
+
+      const result = await api.updateCommentWithID("123", comment)
+
+      expect(result).toEqual(payload)
+      expect(warnSpy).toHaveBeenCalledWith(expect.stringMatching(/70000 characters.*65536 characters/))
+    })
+
+    it("does not emit comment limit warning for unrelated 422 errors", async () => {
+      const comment = "short comment"
+      const payload = { message: "Validation Failed", errors: [{ message: "issue is locked" }] }
+      api.post = jest.fn().mockResolvedValue({
+        ok: false,
+        status: 422,
+        json: jest.fn().mockResolvedValue(payload),
+      }) as any
+      const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => undefined)
+
+      await api.postPRComment(comment)
+
+      expect(warnSpy).not.toHaveBeenCalled()
+    })
+
+    it("warns clearly on non-JSON HTTP 413 responses before rethrowing the parse error", async () => {
+      const comment = "c".repeat(70_000)
+      const parseError = new SyntaxError("Unexpected token '<'")
+      api.post = jest.fn().mockResolvedValue({
+        ok: false,
+        status: 413,
+        clone: () => ({ text: jest.fn().mockResolvedValue("<html>413 Request Entity Too Large</html>") }),
+        json: jest.fn().mockRejectedValue(parseError),
+      }) as any
+      const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => undefined)
+
+      await expect(api.postPRComment(comment)).rejects.toThrow(parseError)
+      expect(warnSpy).toHaveBeenCalledWith(expect.stringMatching(/70000 characters.*65536 characters.*413/))
+    })
+
+    it("omits empty Server response suffix when 413 payload is empty", async () => {
+      const comment = "d".repeat(500)
+      api.post = jest.fn().mockResolvedValue({
+        ok: false,
+        status: 413,
+        json: jest.fn().mockResolvedValue(""),
+      }) as any
+      const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => undefined)
+
+      await api.postPRComment(comment)
+
+      const logged = warnSpy.mock.calls[0][0]
+      expect(logged).toMatch(/HTTP 413/)
+      expect(logged).not.toMatch(/Server response:/)
+      expect(logged).not.toMatch(/maximum is 65536/)
+    })
+  })
 })

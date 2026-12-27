@@ -68,4 +68,53 @@ describe("GitLab discussion request payloads", () => {
     ).resolves.toEqual(response)
     expect(scope.isDone()).toBe(true)
   })
+
+  describe("comment character limit errors", () => {
+    const notesPath = "/api/v4/projects/group%2Fproject/merge_requests/123/notes"
+    const oversizedBody = "x".repeat(1_000_001)
+
+    it("throws a clear error when creating a note hits GitLab's character limit", async () => {
+      nock(host)
+        .post(notesPath, { body: oversizedBody })
+        .reply(400, { message: "Note is too long (maximum is 1000000 characters)" })
+
+      await expect(api.createMergeRequestNote(oversizedBody)).rejects.toThrow(
+        /1000001 characters.*1000000 characters.*Reduce the output/
+      )
+    })
+
+    it("throws a clear error when updating a note returns a structured limit object", async () => {
+      nock(host)
+        .put(`${notesPath}/456`, { body: oversizedBody })
+        .reply(400, { message: { note: ["is too long (maximum is 500000 characters)"] } })
+
+      await expect(api.updateMergeRequestNote(456, oversizedBody)).rejects.toThrow(
+        /1000001 characters.*500000 characters/
+      )
+    })
+
+    it("throws a clear error when creating a discussion hits HTTP 413", async () => {
+      nock(host).post(discussionsPath, { body: oversizedBody }).reply(413, { message: "Payload Too Large" })
+
+      await expect(api.createMergeRequestDiscussion(oversizedBody)).rejects.toThrow(
+        /1000001 characters.*1000000 characters/
+      )
+    })
+
+    it("throws a clear error when updating a discussion note hits the limit", async () => {
+      nock(host)
+        .put(`${discussionsPath}/discussion-id/notes/456`, { body: oversizedBody })
+        .reply(400, { message: "Body is too long (maximum is 1000000 characters)" })
+
+      await expect(api.updateMergeRequestDiscussionNote("discussion-id", 456, oversizedBody)).rejects.toThrow(
+        /1000001 characters.*1000000 characters/
+      )
+    })
+
+    it("does not misreport unrelated 500 errors for large comments", async () => {
+      nock(host).post(notesPath, { body: oversizedBody }).reply(500, { message: "Internal Server Error" })
+
+      await expect(api.createMergeRequestNote(oversizedBody)).rejects.toThrow(/Internal Server Error/)
+    })
+  })
 })

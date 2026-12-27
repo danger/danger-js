@@ -4,6 +4,27 @@ import { Env } from "../../ci_source/ci_source"
 import { debug } from "../../debug"
 import { RepoMetaData } from "../../dsl/RepoMetaData"
 import { encodingParser } from "../encodingParser"
+import {
+  formatCommentLimitMessage,
+  GITLAB_COMMENT_CHARACTER_LIMIT,
+  normalizeCommentErrorDetails,
+} from "../commentLimit"
+
+function toCommentLimitError(error: unknown, comment: string): Error | null {
+  const cause = (error as any)?.cause
+  const status: number | undefined = cause?.response?.status
+  const description = normalizeCommentErrorDetails(cause?.description)
+  const message = error instanceof Error ? error.message : String(error)
+  const details = description || message
+  const formatted = formatCommentLimitMessage({
+    platform: "GitLab",
+    commentLength: comment.length,
+    defaultLimit: GITLAB_COMMENT_CHARACTER_LIMIT,
+    status,
+    details,
+  })
+  return formatted ? new Error(formatted) : null
+}
 
 export type GitLabAPIToken = string
 export type GitLabOAuthToken = string
@@ -172,7 +193,7 @@ class GitLabAPI {
       return result as Types.DiscussionSchema
     } catch (e) {
       this.d("createMergeRequestDiscussion", e)
-      throw e
+      throw toCommentLimitError(e, content) || e
     }
   }
 
@@ -184,7 +205,7 @@ class GitLabAPI {
       return note as Types.MergeRequestNoteSchema
     } catch (e) {
       this.d("createMergeRequestNote", e)
-      throw e
+      throw toCommentLimitError(e, body) || e
     }
   }
 
@@ -206,7 +227,7 @@ class GitLabAPI {
       return discussionNote as Types.MergeRequestDiscussionNoteSchema
     } catch (e) {
       this.d("updateMergeRequestDiscussionNote", e)
-      throw e
+      throw toCommentLimitError(e, body) || e
     }
   }
 
@@ -218,7 +239,7 @@ class GitLabAPI {
       return note as Types.MergeRequestNoteSchema
     } catch (e) {
       this.d("updateMergeRequestNote", e)
-      throw e
+      throw toCommentLimitError(e, body) || e
     }
   }
 
