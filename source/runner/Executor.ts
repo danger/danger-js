@@ -307,14 +307,14 @@ export class Executor {
       if (isEmptyResults(mergedResults)) {
         this.platform.deleteMainComment(dangerID)
       } else {
-        let commitID
-        if (this.ciSource.commitHash !== undefined) {
-          commitID = this.ciSource.commitHash
-        } else if (git !== undefined) {
-          commitID = git.commits[git.commits.length - 1].sha
+        const bitbucketServerHost = process.env["DANGER_BITBUCKETSERVER_HOST"]
+        let commitID = this.ciSource.commitHash
+        if (commitID === undefined && git !== undefined) {
+          // Bitbucket Server lists commits newest first, so use the head of the reviewed diff.
+          commitID = bitbucketServerHost ? git.head : git.commits[git.commits.length - 1].sha
         }
         let comment
-        if (process.env["DANGER_BITBUCKETSERVER_HOST"]) {
+        if (bitbucketServerHost) {
           comment = bitbucketServerTemplate(dangerID, mergedResults, commitID)
         } else if (isBitbucketCloud()) {
           comment = bitbucketCloudTemplate(dangerID, mergedResults, commitID)

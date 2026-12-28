@@ -15,6 +15,7 @@
 ## Main
 
 <!-- Your comment below this -->
+Bitbucket Server comments now show the pull request head when CI doesn't provide a commit hash. - [@tot19]
 
 <!-- Your comment above this -->
 
@@ -2266,6 +2267,7 @@ Not usable for others, only stubs of classes etc. - [@orta]
 [@tibdex]: https://github.com/tibdex
 [@tim3trick]: https://github.com/tim3trick
 [@tomstrepsil: https://github.com/TomStrepsil]
+[@tot19]: https://github.com/tot19
 [@tychota]: <https://github.com/tychota>
 [@urkle]: <https://github.com/urkle>
 [@valscion]: <https://github.com/valscion>
