@@ -16,6 +16,9 @@
 
 <!-- Your comment below this -->
 
+Danger now keeps a subprocess's nonzero exit code when `--failOnErrors` is enabled or when Danger can't post a failing
+commit status. - [@tot19]
+
 <!-- Your comment above this -->
 
 ## 14.2.2
@@ -2266,6 +2269,7 @@ Not usable for others, only stubs of classes etc. - [@orta]
 [@tibdex]: https://github.com/tibdex
 [@tim3trick]: https://github.com/tim3trick
 [@tomstrepsil: https://github.com/TomStrepsil]
+[@tot19]: https://github.com/tot19
 [@tychota]: <https://github.com/tychota>
 [@urkle]: <https://github.com/urkle>
 [@valscion]: <https://github.com/valscion>

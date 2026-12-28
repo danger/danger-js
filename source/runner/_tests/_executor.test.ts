@@ -176,6 +176,14 @@ describe("setup", () => {
     expect(exec.process.exitCode).toEqual(1)
   })
 
+  it("Preserves the subprocess exit code when failOnErrors is enabled", async () => {
+    const config = { ...defaultConfig, stdoutOnly: true, failOnErrors: true }
+    const exec = new Executor(fakeCI, new FakePlatform(), inlineRunner, config, new FakeProcces(7))
+
+    await exec.handleResults(failsResults)
+    expect(exec.process.exitCode).toEqual(7)
+  })
+
   it("Doesn't fail if the failOnErrors option is false and there are fails on the build", async () => {
     const platform = new FakePlatform()
     const exec = new Executor(new FakeCI({}), platform, inlineRunner, defaultConfig, new FakeProcces())
@@ -509,6 +517,18 @@ describe("setup", () => {
     expect(platform.updateInlineComment).not.toBeCalled()
     expect(platform.createInlineComment).toHaveBeenCalledTimes(2)
     expect(platform.deleteInlineComment).toHaveBeenCalledTimes(2)
+  })
+
+  it.each([
+    [0, 1],
+    [7, 7],
+  ])("Handles a failed status post with initial exit code %i", async (initial, expected) => {
+    const platform = new FakePlatform()
+    platform.updateStatus = jest.fn().mockResolvedValue(false)
+    const exec = new Executor(fakeCI, platform, inlineRunner, defaultConfig, new FakeProcces(initial))
+
+    await exec.updatePrStatus(false, undefined, failsResults, defaultConfig.dangerID)
+    expect(exec.process.exitCode).toEqual(expected)
   })
 
   it("Updates the status with success for a passed empty results", async () => {
