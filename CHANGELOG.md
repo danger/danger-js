@@ -16,6 +16,8 @@
 
 <!-- Your comment below this -->
 
+- Fix `danger local` garbling non-ASCII characters in large diffs - [@MohitDesabathina]
+
 <!-- Your comment above this -->
 
 ## 14.2.2
@@ -2211,6 +2213,7 @@ Not usable for others, only stubs of classes etc. - [@orta]
 [@mifi]: https://github.com/ionutmiftode
 [@mlabrum]: https://github.com/mlabrum
 [@mmiszy]: https://github.com/mmiszy
+[@MohitDesabathina]: https://github.com/MohitDesabathina
 [@mrndjo]: https://github.com/mrndjo
 [@msteward]: https://github.com/msteward
 [@mxstbr]: https://github.com/mxstbr
