@@ -16,6 +16,10 @@
 
 <!-- Your comment below this -->
 
+With `--failOnErrors`, `danger ci` now exits with a non-zero code and says why when GitHub refuses to create or update
+Danger's comment, for example with a token that has no write access. This includes pull requests from forks that only get
+a read-only token. - [@IbnuJabir]
+
 <!-- Your comment above this -->
 
 ## 14.2.2
@@ -2185,6 +2189,7 @@ Not usable for others, only stubs of classes etc. - [@orta]
 [@hmschreiner]: https://github.com/hmschreiner
 [@hongrich]: https://github.com/hongrich
 [@HonzaMac]: https://github.com/HonzaMac
+[@IbnuJabir]: https://github.com/IbnuJabir
 [@igorbek]: https://github.com/igorbek
 [@iljadaderko]: https://github.com/IljaDaderko
 [@imorente]: https://github.com/imorente

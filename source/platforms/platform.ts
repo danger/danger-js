@@ -87,6 +87,8 @@ export interface PlatformCommunicator {
   deleteMainComment: (dangerID: string) => Promise<boolean>
   /** Replace the main Danger comment, returning the URL to the issue */
   updateOrCreateComment: (dangerID: string, newComment: string) => Promise<string | undefined>
+  /** Why the platform refused the last main comment, for platforms that don't throw when that happens */
+  getCommentError?: () => string | undefined
   /** Sets the current PR's status */
   updateStatus: (
     passed: boolean | "pending",

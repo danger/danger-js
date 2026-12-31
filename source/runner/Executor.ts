@@ -328,6 +328,12 @@ export class Executor {
           issueURL = await this.platform.updateOrCreateComment(dangerID, comment)
         }
         this.log(`Feedback: ${issueURL}`)
+
+        const commentError = this.platform.getCommentError?.()
+        if (this.options.failOnErrors && commentError) {
+          this.logErr(`Failing the build, ${this.platform.name} did not accept Danger's comment: ${commentError}`)
+          this.process.exitCode ||= 1
+        }
       }
     }
 

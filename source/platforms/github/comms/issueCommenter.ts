@@ -47,8 +47,17 @@ export const findPositionForInlineComment = (git: GitDSL, line: number, path: st
  */
 export const GitHubIssueCommenter = (api: GitHubAPI) => {
   const d = debug("GitHub::Issue")
+  let commentError: string | undefined
+
+  // GitHub answers a refused comment with an error body instead of the comment
+  const checkComment = (issue: any) => {
+    commentError = issue?.html_url ? undefined : issue?.message || "the response had no comment URL"
+    return issue
+  }
 
   return {
+    getCommentError: () => commentError,
+
     supportsCommenting: () => true,
     supportsInlineComments: () => true,
     /**
@@ -74,7 +83,7 @@ export const GitHubIssueCommenter = (api: GitHubAPI) => {
      * @param {string} comment you want to post
      * @returns {Promise<any>} JSON response of new comment
      */
-    createComment: (comment: string) => api.postPRComment(comment),
+    createComment: (comment: string) => api.postPRComment(comment).then(checkComment),
 
     /**
      * Makes an inline comment if possible. If platform can't make an inline comment with given arguments,
@@ -165,7 +174,7 @@ export const GitHubIssueCommenter = (api: GitHubAPI) => {
         issue = await api.postPRComment(newComment)
       }
 
-      return issue && issue.html_url
+      return checkComment(issue)?.html_url
     },
   }
 }
