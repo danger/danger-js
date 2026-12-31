@@ -1,5 +1,6 @@
 import * as fs from "fs"
 import * as path from "path"
+import { pathToFileURL } from "url"
 import { debug } from "../../debug"
 import _require from "require-from-string"
 
@@ -111,9 +112,9 @@ export const runDangerfileEnvironment = async (
         fs.writeFileSync(tmpFileName, compiled)
         // tried but data urls have trouble with imports and I don't know how to fix
         // optionalExport = (await import(`data:text/javascript;base64,${btoa(compiled)}`));
-        optionalExport = await import(tmpFileName)
+        optionalExport = await import(pathToFileURL(tmpFileName).href)
       } else if (filename.endsWith(".mjs")) {
-        optionalExport = await import(path.resolve(process.cwd(), filename))
+        optionalExport = await import(pathToFileURL(path.resolve(process.cwd(), filename)).href)
       } else {
         optionalExport = _require(compiled, filename, {})
       }
