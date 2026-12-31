@@ -16,6 +16,10 @@
 
 <!-- Your comment below this -->
 
+A JavaScript Dangerfile can now use `const fs = require('fs')`, or any other declaration, before it requires `danger`.
+Danger used to remove every line from the first `const`, `let` or `var` up to `require('danger')`, so the run failed with
+errors such as `fs is not defined`. - [@IbnuJabir]
+
 <!-- Your comment above this -->
 
 ## 14.2.2
@@ -2185,6 +2189,7 @@ Not usable for others, only stubs of classes etc. - [@orta]
 [@hmschreiner]: https://github.com/hmschreiner
 [@hongrich]: https://github.com/hongrich
 [@HonzaMac]: https://github.com/HonzaMac
+[@IbnuJabir]: https://github.com/IbnuJabir
 [@igorbek]: https://github.com/igorbek
 [@iljadaderko]: https://github.com/IljaDaderko
 [@imorente]: https://github.com/imorente
