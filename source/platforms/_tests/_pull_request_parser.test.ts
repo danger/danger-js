@@ -22,6 +22,22 @@ describe("parsing urls", () => {
     })
   })
 
+  it("handles GitHub PR sub-pages and query params", () => {
+    expect(pullRequestParser("https://github.com/facebook/jest/pull/2555/files?plain=1")).toEqual({
+      pullRequestNumber: "2555",
+      repo: "facebook/jest",
+      platform: "GitHub",
+    })
+  })
+
+  it("handles GitHub repos whose name contains pull", () => {
+    expect(pullRequestParser("https://github.com/facebook/pull-requests/pull/2555")).toEqual({
+      pullRequestNumber: "2555",
+      repo: "facebook/pull-requests",
+      platform: "GitHub",
+    })
+  })
+
   it("handles bitbucket server PRs", () => {
     expect(pullRequestParser("http://localhost:7990/projects/PROJ/repos/repo/pull-requests/1")).toEqual({
       pullRequestNumber: "1",
