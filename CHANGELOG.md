@@ -26,6 +26,8 @@ commit status. - [@tot19]
 
 `danger local` no longer crashes when Bitbucket Server or Bitbucket Cloud environment variables are set. - [@Cohenjikan]
 
+GitLab: `danger.gitlab.mr.description` is now an empty string for a merge request without a description, instead of `null`. A rule such as `danger.gitlab.mr.description.includes("...")` no longer stops Danger with a `TypeError`. - [@geographybuff]
+
 <!-- Your comment above this -->
 
 ## 14.2.2

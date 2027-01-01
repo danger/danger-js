@@ -1490,8 +1490,8 @@ interface GitHubReviewers {
 interface GitLabJSONDSL {
   /** Info about the repo */
   metadata: RepoMetaData
-  /** Info about the merge request */
-  mr: Types.ExpandedMergeRequestSchema
+  /** Info about the merge request, `description` is an empty string when there is none */
+  mr: Types.ExpandedMergeRequestSchema & { description: string }
   /** All the individual commits in the merge request */
   commits: Types.CommitSchema[]
   /** Merge Request-level MR approvals Configuration */
