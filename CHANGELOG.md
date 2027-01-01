@@ -28,6 +28,9 @@ commit status. - [@tot19]
 
 GitLab: `danger.gitlab.mr.description` is now an empty string for a merge request without a description, instead of `null`. A rule such as `danger.gitlab.mr.description.includes("...")` no longer stops Danger with a `TypeError`. - [@geographybuff]
 
+`danger.git.linesOfCode` no longer downloads every changed file, so it makes far fewer API requests. Reading the diffs of
+many files and posting many inline comments are also faster on large pull requests. - [@inj-src]
+
 <!-- Your comment above this -->
 
 ## 14.2.2
