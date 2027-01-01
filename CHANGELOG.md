@@ -16,9 +16,10 @@
 
 <!-- Your comment below this -->
 
-With `--failOnErrors`, `danger ci` now exits with a non-zero code and says why when GitHub refuses to create or update
-Danger's comment, for example with a token that has no write access. This includes pull requests from forks that only get
-a read-only token. - [@IbnuJabir]
+**Breaking** With `--failOnErrors`, `danger ci` now exits with a non-zero code and says why when GitHub refuses to create
+or update Danger's comment, for example with a token that has no write access. If you use this flag, pull requests from
+forks that only get a read-only token will now fail. To keep those builds passing, run Danger without `--failOnErrors`
+on them. - [@IbnuJabir]
 
 Danger starts faster on GitHub, because it now asks for the details of a pull request all at once instead of one by one.
 It also downloads each version of a file only once per run, so rules which read the same files are faster and use fewer
