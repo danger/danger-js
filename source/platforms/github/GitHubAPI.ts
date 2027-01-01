@@ -58,8 +58,11 @@ const limit = pLimit(25)
 // Structure of files returned by the 'List pull request files' API
 export interface GitHubFile {
   filename: string
-  patch: string
+  /** GitHub leaves this out when the diff of the file is too large */
+  patch?: string
   status: string
+  additions: number
+  deletions: number
 }
 
 // Note that there are parts of this class which don't seem to be

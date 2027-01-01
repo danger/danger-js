@@ -1,12 +1,12 @@
 /* eslint-disable jest/no-export */
 import { GitHub, githubJSONToGitHubDSL, GitHubType } from "../../GitHub"
-import { GitHubAPI } from "../GitHubAPI"
+import { GitHubAPI, GitHubFile } from "../GitHubAPI"
 
 import { GitCommit } from "../../../dsl/Commit"
 import { FakeCI } from "../../../ci_source/providers/Fake"
 import { readFileSync } from "fs"
 import { resolve, join as pathJoin } from "path"
-import { gitHubGitDSL as gitJSONToGitDSL } from "../GitHubGit"
+import gitDSLForGitHub, { gitHubGitDSL as gitJSONToGitDSL } from "../GitHubGit"
 
 import { Octokit as NodeGitHub } from "@octokit/rest"
 import { GitHubDSL } from "../../../dsl/GitHubDSL"
@@ -61,6 +61,7 @@ describe("the dangerfile gitDSL", () => {
     // Actually used
     api.getPullRequestInfo = await requestWithFixturedJSON(pullRequestInfoFilename)
     api.getPullRequestDiff = await requestWithFixturedContent("github_diff.diff")
+    api.getPullRequestFiles = async () => []
     api.getPullRequestCommits = await requestWithFixturedJSON("github_commits.json")
     api.getFileContents = async (_path, _repoSlug, ref) => (await requestWithFixturedJSON(`static_file.${ref}.json`))()
 
@@ -112,6 +113,52 @@ describe("the dangerfile gitDSL", () => {
   it("allows the lines of code to be filtered by file path", async () => {
     const loc = await gitDSL.linesOfCode("lib/**")
     expect(loc).toBe(720)
+  })
+
+  describe("when GitHub leaves out the patch of a large file", () => {
+    const files: GitHubFile[] = [
+      { filename: "src/index.js", status: "modified", patch: "@@ -1 +1 @@\n-old\n+new", additions: 1, deletions: 1 },
+      { filename: "src/generated.js", status: "added", additions: 7000, deletions: 0 },
+      { filename: "package-lock.json", status: "modified", additions: 1017, deletions: 4900 },
+      { filename: "yarn.lock", status: "removed", additions: 0, deletions: 11659 },
+      { filename: "logo.png", status: "added", additions: 0, deletions: 0 },
+    ]
+
+    const createGitDSL = async (getPullRequestFiles: GitHubAPI["getPullRequestFiles"]) => {
+      const api = new GitHubAPI(new FakeCI({}))
+      api.getPullRequestCommits = async () => []
+      api.getPullRequestFiles = async () => files
+      const gitJSONDSL = await gitDSLForGitHub(api)
+
+      const diff = await api.getPullRequestDiff()
+      api.getPullRequestDiff = async () => diff
+      api.getPullRequestFiles = getPullRequestFiles
+      return gitJSONToGitDSL(githubDSL, gitJSONDSL, api)
+    }
+
+    it("uses the line counts from GitHub for that file", async () => {
+      const getPullRequestFiles = jest.fn(async () => files)
+      const gitDSL = await createGitDSL(getPullRequestFiles)
+
+      expect(await gitDSL.linesOfCode()).toBe(2 + 7000 + 5917 + 11659)
+      expect(await gitDSL.linesOfCode("*.lock")).toBe(11659)
+      expect(await gitDSL.linesOfCode("src/**")).toBe(7002)
+      expect(getPullRequestFiles).toHaveBeenCalledTimes(1)
+    })
+
+    it("does not ask for the line counts when each matched file has a diff", async () => {
+      const getPullRequestFiles = jest.fn(async () => files)
+      const gitDSL = await createGitDSL(getPullRequestFiles)
+
+      expect(await gitDSL.linesOfCode("src/index.js")).toBe(2)
+      expect(getPullRequestFiles).not.toHaveBeenCalled()
+    })
+
+    it("still counts the other files when the line counts can't be fetched", async () => {
+      const gitDSL = await createGitDSL(() => Promise.reject(new Error("rate limit")))
+
+      expect(await gitDSL.linesOfCode()).toBe(2)
+    })
   })
 
   it("show diff chunks for a specific file", async () => {

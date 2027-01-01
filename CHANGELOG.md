@@ -31,6 +31,9 @@ GitLab: `danger.gitlab.mr.description` is now an empty string for a merge reques
 `danger.git.linesOfCode` no longer downloads every changed file, so it makes far fewer API requests. Reading the diffs of
 many files and posting many inline comments are also faster on large pull requests. - [@inj-src]
 
+On GitHub, `danger.git.linesOfCode` now counts files whose diff is too large for GitHub to return, such as a deleted
+lockfile. Before, these files counted as zero lines. - [@Claniel]
+
 <!-- Your comment above this -->
 
 ## 14.2.2
@@ -2166,6 +2169,7 @@ Not usable for others, only stubs of classes etc. - [@orta]
 [@boztopuz]: https://github.com/boztopuz
 [@buffcode]: https://github.com/buffcode
 [@caffodian]: https://github.com/caffodian
+[@Claniel]: https://github.com/Claniel
 [@codestergit]: https://github.com/codestergit
 [@Cohenjikan]: https://github.com/Cohenjikan
 [@cwright017]: https://github.com/Cwright017
