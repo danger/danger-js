@@ -25,6 +25,16 @@ it("forwards commitHash to api.updateStatus", async () => {
 
 it.each([
   [{ message: "Resource not accessible by personal access token" }, "Resource not accessible by personal access token"],
+  [
+    {
+      message: "Validation Failed",
+      errors: [
+        { resource: "IssueComment", code: "unprocessable", message: "Body is too long (maximum is 65536 characters)" },
+      ],
+    },
+    "Validation Failed: Body is too long (maximum is 65536 characters)",
+  ],
+  [{ message: "Validation Failed", errors: [{ code: "missing_field" }] }, "Validation Failed"],
   [{}, "the response had no comment URL"],
   [{ html_url: "https://url.com" }, undefined],
 ])("reports why GitHub did not accept a comment %j", async (response, expected) => {

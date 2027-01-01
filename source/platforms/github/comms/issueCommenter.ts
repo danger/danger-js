@@ -51,7 +51,13 @@ export const GitHubIssueCommenter = (api: GitHubAPI) => {
 
   // GitHub answers a refused comment with an error body instead of the comment
   const checkComment = (issue: any) => {
-    commentError = issue?.html_url ? undefined : issue?.message || "the response had no comment URL"
+    if (issue?.html_url) {
+      commentError = undefined
+    } else {
+      const details = (issue?.errors ?? []).map((error: any) => error?.message).filter(Boolean)
+      commentError =
+        [issue?.message, details.join(", ")].filter(Boolean).join(": ") || "the response had no comment URL"
+    }
     return issue
   }
 
