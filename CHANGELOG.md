@@ -15,36 +15,34 @@
 ## Main
 
 <!-- Your comment below this -->
-Bitbucket Server comments now show the pull request head when CI doesn't provide a commit hash. - [@tot19]
 
-Danger now keeps a subprocess's nonzero exit code when `--failOnErrors` is enabled or when Danger can't post a failing
-commit status. - [@tot19]
+<!-- Your comment above this -->
 
-- Fix `danger local` garbling non-ASCII characters in large diffs - [@MohitDesabathina]
+## 14.3.0
+
+`danger local` now includes the body and trailers of each commit in `danger.git.commits`, so rules can check breaking change notes. Commit messages can now span several lines, as they already do on GitHub, GitLab and Bitbucket, so a rule like `/^feat: .+$/` needs the `m` flag to check only the first line. - [@Valexander7]
+
+GitLab: `danger.gitlab.mr.description` is now an empty string for a merge request without a description, instead of `null`. A rule such as `danger.gitlab.mr.description.includes("...")` no longer stops Danger with a `TypeError`. Its type is now `string`, so a rule that checks for `null` should check for `""` instead. - [@geographybuff]
+
+`danger local` no longer turns accented letters, CJK characters and emoji into `�` in large diffs. This happened most often on Windows. - [@MohitDesabathina]
 
 `danger local` can now read files larger than 1 MB. `danger.git.diffForFile` and `danger.git.JSONDiffForFile` treated a file of that size, such as a big `package-lock.json`, as if it was empty. - [@tm-droid]
 
-`danger local` no longer crashes when Bitbucket Server or Bitbucket Cloud environment variables are set. - [@Cohenjikan]
+`danger local` no longer crashes with `Cannot read properties of undefined (reading 'metadata')` when Bitbucket Server or Bitbucket Cloud credentials are set. - [@Cohenjikan]
 
-GitLab: `danger.gitlab.mr.description` is now an empty string for a merge request without a description, instead of `null`. A rule such as `danger.gitlab.mr.description.includes("...")` no longer stops Danger with a `TypeError`. - [@geographybuff]
+`danger.git.linesOfCode` no longer downloads every changed file, so it makes far fewer API requests. Reading the diffs of many files and posting many inline comments are also faster on large pull requests. - [@inj-src]
 
-`danger.git.linesOfCode` no longer downloads every changed file, so it makes far fewer API requests. Reading the diffs of
-many files and posting many inline comments are also faster on large pull requests. - [@inj-src]
-
-On GitHub, `danger.git.linesOfCode` now counts files whose diff is too large for GitHub to return, such as a deleted
-lockfile. Before, these files counted as zero lines. - [@Claniel]
+On GitHub, `danger.git.linesOfCode` now counts files whose diff is too large for GitHub to return, such as a deleted lockfile. Before, these files counted as zero lines. - [@Claniel]
 
 Dangerfiles written as ES modules (`dangerfile.mjs` and `dangerfile.mts`) now run on Windows, instead of failing with `ERR_UNSUPPORTED_ESM_URL_SCHEME`. On every platform, they now also run from a folder with a `#` or `%` in its path. - [@IgorReszczynski]
 
-A JavaScript Dangerfile can now use `const fs = require('fs')`, or any other declaration, before it requires `danger`.
-Danger used to remove every line from the first `const`, `let` or `var` up to `require('danger')`, so the run failed with
-errors such as `fs is not defined`. - [@IbnuJabir]
+A JavaScript Dangerfile can now use `const fs = require('fs')`, or any other declaration, before it requires `danger`. Danger used to remove every line from the first `const`, `let` or `var` up to `require('danger')`, so the run failed with errors such as `fs is not defined`. - [@IbnuJabir]
 
-On Bitbucket Cloud, a message with a file path and no line number now appears on the file and can be updated on later runs. - [@Valexander7]
+`danger ci` now exits with the Danger runner's own error code, instead of replacing it with 1, when `--failOnErrors` is set or when Danger can't post a failing commit status. - [@tot19]
 
-`danger local` now includes the body and trailers of each commit in `danger.git.commits`, so rules can check breaking change notes. - [@Valexander7]
+Bitbucket Server: when CI doesn't give a commit hash, the footer of Danger's comment now names the pull request's latest commit instead of its oldest. - [@tot19]
 
-<!-- Your comment above this -->
+Bitbucket Cloud: a `fail`, `warn`, `message` or `markdown` with a file path and no line number now appears as a comment on that file, instead of in the main comment, and is updated on later runs. - [@Valexander7]
 
 ## 14.2.2
 
