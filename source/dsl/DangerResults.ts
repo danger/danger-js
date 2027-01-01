@@ -245,7 +245,7 @@ export const isEmptyResults = (results: DangerResults): boolean =>
 export const isMarkdownOnlyResults = (results: DangerResults): boolean =>
   results.markdowns.length > 0 && [...results.fails, ...results.warnings, ...results.messages].length === 0
 
-export function resultsIntoInlineResults(results: DangerResults): DangerInlineResults[] {
+export function resultsIntoInlineResults(results: DangerResults, allowFileComments = false): DangerInlineResults[] {
   // Here we iterate through all keys ("fails", "warnings", "messages", "markdowns") and for each violation
   // in given kind we produce new DangerInlineResult or append a violation to existing result. This is all
   // happening in a `violationsIntoInlineResults` function that mutates an out-of-scope variable `dangerInlineResults`.
@@ -254,7 +254,7 @@ export function resultsIntoInlineResults(results: DangerResults): DangerInlineRe
 
   const violationsIntoInlineResults = (kind: string) => {
     for (let violation of results[kind]) {
-      if (violation.file && violation.line) {
+      if (violation.file && (violation.line || (allowFileComments && violation.line === 0))) {
         const findInlineResult = dangerInlineResults.find((r) => r.file == violation.file && r.line == violation.line)
         if (findInlineResult) {
           findInlineResult[kind].push(violation.message)

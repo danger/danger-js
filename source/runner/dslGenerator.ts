@@ -12,13 +12,19 @@ export const jsonDSLGenerator = async (
 ): Promise<DangerDSLJSONType> => {
   const useSimpleDSL = platform.getPlatformReviewSimpleRepresentation && source.useEventDSL
 
-  const git = useSimpleDSL ? emptyGitJSON() : await platform.getPlatformGitRepresentation()
+  const gitRequest = useSimpleDSL ? Promise.resolve(emptyGitJSON()) : platform.getPlatformGitRepresentation()
+
+  // Only GitHub shares requests which are still in progress. The other platforms reuse the results
+  // (and for Bitbucket Cloud, the access token) of the git requests once those have finished.
+  if (platform.name !== "GitHub") {
+    await gitRequest
+  }
 
   const getDSLFunc = useSimpleDSL
     ? platform.getPlatformReviewSimpleRepresentation
     : platform.getPlatformReviewDSLRepresentation
 
-  const platformDSL = await getDSLFunc!()
+  const [git, platformDSL] = await Promise.all([gitRequest, getDSLFunc!()])
 
   const cliArgs: CliArgs = {
     base: program.base,

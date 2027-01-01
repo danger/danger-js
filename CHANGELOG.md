@@ -16,10 +16,98 @@
 
 <!-- Your comment below this -->
 
-The Docker image behind the Danger GitHub Action now runs on node 22 instead of node 20. The image had stopped building
-entirely after the recent binary changes, so this gets the action publishing again. - [@orta]
+Danger starts faster on GitHub, because it now asks for the details of a pull request all at once instead of one by one.
+It also downloads each version of a file only once per run, so rules which read the same files are faster and use fewer
+API requests. `danger.github.utils.fileContents` now reads from the pull request's latest commit when Danger started,
+instead of from its branch, so a push during the run no longer changes the result. - [@orta]
+
+`import { danger } from "danger"` now works in a `dangerfile.mjs`, and in the files which an ES module Dangerfile imports.
+Relative imports now work in a `dangerfile.mts` outside of the folder where you run Danger, and Danger no longer leaves a
+`._dangerfile.mjs` file behind. Danger also finds a `dangerfile.cjs` by default. - [@orta]
 
 <!-- Your comment above this -->
+
+## 14.3.0
+
+`danger local` now includes the body and trailers of each commit in `danger.git.commits`, so rules can check breaking change notes. Commit messages can now span several lines, as they already do on GitHub, GitLab and Bitbucket, so a rule like `/^feat: .+$/` needs the `m` flag to check only the first line. - [@Valexander7]
+
+GitLab: `danger.gitlab.mr.description` is now an empty string for a merge request without a description, instead of `null`. A rule such as `danger.gitlab.mr.description.includes("...")` no longer stops Danger with a `TypeError`. Its type is now `string`, so a rule that checks for `null` should check for `""` instead. - [@geographybuff]
+
+`danger local` no longer turns accented letters, CJK characters and emoji into `�` in large diffs. This happened most often on Windows. - [@MohitDesabathina]
+
+`danger local` can now read files larger than 1 MB. `danger.git.diffForFile` and `danger.git.JSONDiffForFile` treated a file of that size, such as a big `package-lock.json`, as if it was empty. - [@tm-droid]
+
+`danger local` no longer crashes with `Cannot read properties of undefined (reading 'metadata')` when Bitbucket Server or Bitbucket Cloud credentials are set. - [@Cohenjikan]
+
+`danger.git.linesOfCode` no longer downloads every changed file, so it makes far fewer API requests. Reading the diffs of many files and posting many inline comments are also faster on large pull requests. - [@inj-src]
+
+On GitHub, `danger.git.linesOfCode` now counts files whose diff is too large for GitHub to return, such as a deleted lockfile. Before, these files counted as zero lines. - [@Claniel]
+
+Dangerfiles written as ES modules (`dangerfile.mjs` and `dangerfile.mts`) now run on Windows, instead of failing with `ERR_UNSUPPORTED_ESM_URL_SCHEME`. On every platform, they now also run from a folder with a `#` or `%` in its path. - [@IgorReszczynski]
+
+A JavaScript Dangerfile can now use `const fs = require('fs')`, or any other declaration, before it requires `danger`. Danger used to remove every line from the first `const`, `let` or `var` up to `require('danger')`, so the run failed with errors such as `fs is not defined`. - [@IbnuJabir]
+
+`danger ci` now exits with the Danger runner's own error code, instead of replacing it with 1, when `--failOnErrors` is set or when Danger can't post a failing commit status. - [@tot19]
+
+Bitbucket Server: when CI doesn't give a commit hash, the footer of Danger's comment now names the pull request's latest commit instead of its oldest. - [@tot19]
+
+Bitbucket Cloud: a `fail`, `warn`, `message` or `markdown` with a file path and no line number now appears as a comment on that file, instead of in the main comment, and is updated on later runs. - [@Valexander7]
+
+## 14.2.2
+
+Bitbucket Cloud: inline comments no longer start with a visible `<!-- ... -->` block when you use `DANGER_BITBUCKETCLOUD_REPO_ACCESSTOKEN`. Danger now also updates its existing inline comments on every run, instead of deleting and posting them again. - [@inj-src]
+
+## 14.2.1
+
+Dangerfiles written in TypeScript now work with TypeScript 7.1 and newer, instead of failing with `ts.transpileModule is not a function`. TypeScript 7 needs Node 22.12 or newer, and 7.0 is not supported. The GitHub Action image now ships TypeScript 7.1. - [@BenGearset]
+
+`danger.git.JSONDiffForFile` now gives `added` and `removed` when you delete an object from a JSON file. When a file has
+changes at two depths under the same key, it now gives one entry for that key. The order of the keys has no effect. -
+[@Stiven-Gjekaj]
+
+Commit statuses on GitHub, Bitbucket Cloud, and Bitbucket Server are now posted against the CI run's commit SHA (such as
+`CIRCLE_SHA1` on CircleCI) instead of always targeting the latest commit on the pull request. - [@SMAbbasHussain]
+
+Bitbucket Server: when a Danger comment that someone has replied to is no longer needed, Danger now marks it "(Review Retracted)" instead of failing with "Failed to delete comment". - [@nbhatt-atlassian]
+
+`danger local` no longer stops a rule that calls `danger.git.diffForFile` or `danger.git.linesOfCode()` on a created, renamed, or deleted file. The missing side of the diff reads as an empty string, as it does on GitHub, with no error log; a missing commit still logs the `git show` error. - [@fbartho]
+
+Large GitLab discussion comments can now be created and updated without failing with "414 Request-URI Too Large". - [@fbartho]
+
+`danger local` now reports the original paths of changed files correctly. Before, each one started with `'a/' --dst-prefix='b/'`, so `danger.git.deleted_files` listed `'a/' --dst-prefix='b/'deleted.txt`, `fileMatch` missed deleted files, and `diffForFile` returned `null` for them. Renamed files are also reported correctly for users with `diff.noprefix` set in their git config. - [@fbartho]
+
+Gitbeaker has been upgraded to 43.8.0, and the declared minimum Node version is now 18.20.0. - [@SF97]
+
+Bitbucket Server: inline comments on lines after the first changed section of a file are now posted inline instead of being moved into the main comment. - [@nbhatt-atlassian]
+
+A changed line that starts with `--` or `++` (like `-- reason` in an eslint-disable comment) no longer shows up in
+`danger.git.modified_files` as a file name. `parse-diff` has been upgraded to 0.14.0, which reads these lines as part of
+the diff. Thanks to [@martin-randall-tanium] for finding the cause. - [@geographybuff]
+
+Bitbucket Cloud and Bitbucket Server: Danger now finds the pull request for a branch whose name contains `#`, `&` or `+` (for example `fix/#123`) when it looks the pull request up by branch, as on CodeBuild, Codeship and App Center. - [@nbhatt-atlassian]
+
+## 14.2.0
+
+Danger now runs on [Woodpecker CI](https://woodpecker-ci.org). Run `danger ci` in a pull request pipeline and it
+finds the repo, the pull request, the commit and a link back to the pipeline on its own. - [@6543]
+
+Added Appcircle as a supported CI. Danger now recognizes Appcircle pull request builds and reads the pull request
+number, repository and commit from Appcircle's environment variables. - [@boztopuz]
+
+undici 8 is now accepted as a peer dependency, so you can move to it yourself if you are on node 22.19 or newer. Danger
+still installs undici 7 by default. - [@pataar]
+
+The Bitbucket Cloud setup docs now describe API tokens, which have replaced app passwords. Set
+`DANGER_BITBUCKETCLOUD_USERNAME` to the account's email address, because Bitbucket Cloud rejects an API token sent with
+the username. The docs also list the scopes the token needs. - [@nbhatt-atlassian]
+
+## 14.1.0
+
+Danger now works in projects that use Babel 8. Before, it stopped with "Starting from Babel 8.0.0, the 'loadOptions'
+function expects a callback" before running your Dangerfile. - [@npateras]
+
+The Docker image behind the Danger GitHub Action now runs on node 22 instead of node 20. The image had stopped building
+entirely after the recent binary changes, so this gets the action publishing again. - [@orta]
 
 ## 14.0.7
 
@@ -2081,6 +2169,7 @@ That should do ya. I think. This doesn't support babel, and I haven't explored u
 Not usable for others, only stubs of classes etc. - [@orta]
 
 [@417-72ki]: https://github.com/417-72KI
+[@6543]: https://github.com/6543
 [@adam-bratin]: https://github.com/adam-bratin
 [@adam-moss]: https://github.com/adam-moss
 [@adamnoakes]: https://github.com/adamnoakes
@@ -2092,10 +2181,14 @@ Not usable for others, only stubs of classes etc. - [@orta]
 [@awgeorge]: https://github.com/awgeorge
 [@azz]: https://github.com/azz
 [@bdotdub]: https://github.com/bdotdub
+[@BenGearset]: https://github.com/BenGearset
 [@bigkraig]: https://github.com/bigkraig
+[@boztopuz]: https://github.com/boztopuz
 [@buffcode]: https://github.com/buffcode
 [@caffodian]: https://github.com/caffodian
+[@Claniel]: https://github.com/Claniel
 [@codestergit]: https://github.com/codestergit
+[@Cohenjikan]: https://github.com/Cohenjikan
 [@cwright017]: https://github.com/Cwright017
 [@cysp]: https://github.com/cysp
 [@danielrosenwasser]: https://github.com/DanielRosenwasser
@@ -2116,6 +2209,7 @@ Not usable for others, only stubs of classes etc. - [@orta]
 [@fwal]: https://github.com/fwal
 [@g3offrey]: https://github.com/g3offrey
 [@gantman]: https://github.com/gantman
+[@geographybuff]: https://github.com/geographybuff
 [@glensc]: https://github.com/glensc
 [@gpetrioli]: https:/github.com/gpetrioli
 [@gzaripov]: https://github.com/gzaripov
@@ -2128,9 +2222,12 @@ Not usable for others, only stubs of classes etc. - [@orta]
 [@hmschreiner]: https://github.com/hmschreiner
 [@hongrich]: https://github.com/hongrich
 [@HonzaMac]: https://github.com/HonzaMac
+[@IbnuJabir]: https://github.com/IbnuJabir
 [@igorbek]: https://github.com/igorbek
+[@IgorReszczynski]: https://github.com/IgorReszczynski
 [@iljadaderko]: https://github.com/IljaDaderko
 [@imorente]: https://github.com/imorente
+[@inj-src]: https://github.com/inj-src
 [@ivankatliarchuk]: https://github.com/ivankatliarchuk
 [@jamiebuilds]: https://github.com/jamiebuilds
 [@jamime]: https://github.com/jamime
@@ -2148,24 +2245,29 @@ Not usable for others, only stubs of classes etc. - [@orta]
 [@lucasmpaim]: https://github.com/lucasmpaim
 [@macklinu]: https://github.com/macklinu
 [@markelog]: https://github.com/markelog
+[@martin-randall-tanium]: https://github.com/martin-randall-tanium
 [@melvinvermeer]: https://github.com/melvinvermeer
 [@mifi]: https://github.com/ionutmiftode
 [@mlabrum]: https://github.com/mlabrum
 [@mmiszy]: https://github.com/mmiszy
+[@MohitDesabathina]: https://github.com/MohitDesabathina
 [@mrndjo]: https://github.com/mrndjo
 [@msteward]: https://github.com/msteward
 [@mxstbr]: https://github.com/mxstbr
+[@nbhatt-atlassian]: https://github.com/nbhatt-atlassian
 [@nguyenhuy]: https://github.com/nguyenhuy
 [@ninjaprox]: https://github.com/ninjaprox
 [@nminhnguyen]: https://github.com/NMinhNguyen
 [@nornagon]: https://github.com/nornagon
 [@notjosh]: https://github.com/notjosh
 [@notmoni]: https://github.com/NotMoni
+[@npateras]: https://github.com/npateras
 [@orieken]: https://github.com/orieken
 [@orta]: https://github.com/orta
 [@osmestad]: https://github.com/osmestad
 [@ozzieorca]: https://github.com/ozzieorca
 [@parvez]: https:/github.com/parvez
+[@pataar]: https://github.com/pataar
 [@patrickkempff]: https://github.com/patrickkempff
 [@paulmelnikow]: https://github.com/paulmelnikow
 [@peterjgrainger]: https://github.com/peterjgrainger
@@ -2183,9 +2285,11 @@ Not usable for others, only stubs of classes etc. - [@orta]
 [@sajjadzamani]: https://github.com/sajjadzamani
 [@sandratatarevicova]: https://github.com/sandratatarevicova
 [@sebinsua]: https://github.com/sebinsua
+[@SF97]: https://github.com/SF97
 [@sgtcoolguy]: https://github.com/sgtcoolguy
 [@sharkysharks]: https://github.com/sharkysharks
 [@shyim]: https://github.com/shyim
+[@SMAbbasHussain]: https://github.com/SMAbbasHussain
 [@snowe2010]: https://github.com/snowe2010
 [@socialpranker]: https://github.com/Socialpranker
 [@sogame]: https://github.com/sogame
@@ -2194,15 +2298,19 @@ Not usable for others, only stubs of classes etc. - [@orta]
 [@steprescott]: https://github.com/steprescott
 [@stevemoser]: https://github.com/stevemoser
 [@stevenp]: https://github.com/stevenp
+[@Stiven-Gjekaj]: https://github.com/Stiven-Gjekaj
 [@sunshinejr]: https://github.com/sunshinejr
 [@Teamop]: https://github.com/Teamop
 [@thawankeane]: https://github.com/thawankeane
 [@thii]: https://github.com/thii
 [@tibdex]: https://github.com/tibdex
 [@tim3trick]: https://github.com/tim3trick
+[@tm-droid]: https://github.com/tm-droid
 [@tomstrepsil: https://github.com/TomStrepsil]
+[@tot19]: https://github.com/tot19
 [@tychota]: <https://github.com/tychota>
 [@urkle]: <https://github.com/urkle>
+[@Valexander7]: <https://github.com/Valexander7>
 [@valscion]: <https://github.com/valscion>
 [@wardpeet]: <https://github.com/wardpeet>
 [@watchinharrison]: <https://github.com/watchinharrison>

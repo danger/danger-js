@@ -34,7 +34,8 @@ class GitLab implements Platform {
     const approvals = await this.api.getMergeRequestApprovals()
     return {
       metadata: this.api.repoMetadata,
-      mr,
+      // GitLab returns `null` for a merge request without a description
+      mr: { ...mr, description: mr.description || "" },
       commits,
       approvals,
     }
@@ -118,7 +119,7 @@ class GitLab implements Platform {
       const existingNote = firstDiscussion?.notes?.[0]
       await this.deleteDiscussions(discussions)
 
-      let newOrUpdatedNote: Types.DiscussionNoteSchema | undefined
+      let newOrUpdatedNote: Types.DiscussionNoteSchema | Types.MergeRequestNoteSchema | undefined
 
       if (existingNote) {
         // update the existing comment

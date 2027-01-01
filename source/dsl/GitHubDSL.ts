@@ -62,7 +62,7 @@ export interface GitHubUtilsDSL {
    *
    * @param {string} path The path fo the file that exists
    * @param {string} repoSlug An optional reference to the repo's slug: e.g. danger/danger-js
-   * @param {string} ref An optional reference to a branch/sha
+   * @param {string} ref An optional reference to a branch/sha, defaults to the latest commit of the PR when Danger started
    */
   fileContents(path: string, repoSlug?: string, ref?: string): Promise<string>
 

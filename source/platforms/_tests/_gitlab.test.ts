@@ -20,19 +20,22 @@ function mockNote(
   body = "",
   resolved = false,
   type: "DiffNote" | "DiscussionNote" | null = "DiffNote"
-): Types.MergeRequestNoteSchema {
+): Types.MergeRequestNoteSchema & Types.DiscussionNoteSchema {
   const author: Partial<Types.UserSchema> = { id: authorId }
-  const note: Partial<Types.MergeRequestNoteSchema> = {
+  const note: Partial<Types.MergeRequestNoteSchema & Types.DiscussionNoteSchema> = {
     author: author as Types.UserSchema,
     body,
     id,
     type: type,
     resolved: resolved,
   }
-  return note as Types.MergeRequestNoteSchema
+  return note as Types.MergeRequestNoteSchema & Types.DiscussionNoteSchema
 }
 
-function mockSystemAutoresolveNote(id: number, authorId: number): Types.MergeRequestNoteSchema {
+function mockSystemAutoresolveNote(
+  id: number,
+  authorId: number
+): Types.MergeRequestNoteSchema & Types.DiscussionNoteSchema {
   let autoresolvedSystemNote = mockNote(
     id,
     authorId,
@@ -42,7 +45,7 @@ function mockSystemAutoresolveNote(id: number, authorId: number): Types.MergeReq
   return autoresolvedSystemNote
 }
 
-function mockDangerNote(id: number, resolved = false): Types.MergeRequestNoteSchema {
+function mockDangerNote(id: number, resolved = false): Types.MergeRequestNoteSchema & Types.DiscussionNoteSchema {
   return mockNote(id, dangerUserId, `some body ${dangerIdString} asdf`, resolved)
 }
 
@@ -84,6 +87,27 @@ function mockApi(withExisting = false): GitLabAPI {
   }
   return api as GitLabAPI
 }
+
+describe("getPlatformReviewDSLRepresentation", () => {
+  const getMR = async (description: string | null) => {
+    const api = mockApi()
+    const mr: Partial<Types.ExpandedMergeRequestSchema> = { iid: 27117, title: "Bump lodash", description }
+    api.getMergeRequestInfo = jest.fn(() => Promise.resolve(mr as Types.ExpandedMergeRequestSchema))
+    api.getMergeRequestCommits = jest.fn(() => Promise.resolve([]))
+    api.getMergeRequestApprovals = jest.fn(() =>
+      Promise.resolve({} as Types.MergeRequestLevelMergeRequestApprovalSchema)
+    )
+    return (await new GitLab(api).getPlatformReviewDSLRepresentation()).mr
+  }
+
+  it("gives an empty description when GitLab returns null", async () => {
+    expect(await getMR(null)).toEqual({ iid: 27117, title: "Bump lodash", description: "" })
+  })
+
+  it("keeps the description of a merge request that has one", async () => {
+    expect((await getMR("Fixes a crash")).description).toEqual("Fixes a crash")
+  })
+})
 
 describe("updateOrCreateComment", () => {
   const comment = "my new comment"

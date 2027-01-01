@@ -1,5 +1,6 @@
 import * as fs from "fs"
 import * as path from "path"
+import { pathToFileURL } from "url"
 import { debug } from "../../debug"
 import _require from "require-from-string"
 
@@ -40,6 +41,25 @@ const runAllScheduledTasks = async (results: DangerRuntimeContainer) => {
       })
     )
     d(`Finished scheduled tasks`)
+  }
+}
+
+/**
+ * Node can only import an ES module from a file, so when Danger has changed the contents of the Dangerfile they are
+ * written to a temporary file. It is next to the Dangerfile, so that relative imports and `node_modules` resolve.
+ */
+const importESModule = async (compiled: string, filename: string): Promise<any> => {
+  const dangerfile = path.resolve(filename)
+  if (fs.existsSync(dangerfile) && fs.readFileSync(dangerfile, "utf8") === compiled) {
+    return import(pathToFileURL(dangerfile).href)
+  }
+
+  const tmpFileName = path.join(path.dirname(dangerfile), `._dangerfile.${process.pid}.mjs`)
+  fs.writeFileSync(tmpFileName, compiled)
+  try {
+    return await import(pathToFileURL(tmpFileName).href)
+  } finally {
+    fs.unlinkSync(tmpFileName)
   }
 }
 
@@ -106,14 +126,8 @@ export const runDangerfileEnvironment = async (
 
       d("Started parsing Dangerfile: ", filename)
       let optionalExport
-      if (filename.endsWith(".mts")) {
-        const tmpFileName = path.resolve(process.cwd(), `._dangerfile.mjs`)
-        fs.writeFileSync(tmpFileName, compiled)
-        // tried but data urls have trouble with imports and I don't know how to fix
-        // optionalExport = (await import(`data:text/javascript;base64,${btoa(compiled)}`));
-        optionalExport = await import(tmpFileName)
-      } else if (filename.endsWith(".mjs")) {
-        optionalExport = await import(path.resolve(process.cwd(), filename))
+      if (filename.endsWith(".mts") || filename.endsWith(".mjs")) {
+        optionalExport = await importESModule(compiled, filename)
       } else {
         optionalExport = _require(compiled, filename, {})
       }

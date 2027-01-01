@@ -1,6 +1,6 @@
 {
   "name": "danger",
-  "version": "14.0.7",
+  "version": "14.3.0",
   "description": "Unit tests for Team Culture",
   "main": "distribution/danger.js",
   "typings": "distribution/danger.d.ts",
@@ -91,7 +91,7 @@
   },
   "homepage": "https://github.com/danger/danger-js#readme",
   "engines": {
-    "node": ">=18.17"
+    "node": ">=18.20.0"
   },
   "devDependencies": {
     "@babel/cli": "7.16.7",
@@ -142,7 +142,7 @@
     "typescript-json-schema": "^0.59.0"
   },
   "dependencies": {
-    "@gitbeaker/rest": "^38.0.0",
+    "@gitbeaker/rest": "^43.8.0",
     "@octokit/rest": "^20.1.2",
     "async-retry": "1.2.3",
     "chalk": "^4.1.2",
@@ -162,7 +162,7 @@
     "micromatch": "^4.0.4",
     "node-cleanup": "^2.1.2",
     "override-require": "^1.1.1",
-    "parse-diff": "^0.7.0",
+    "parse-diff": "^0.14.0",
     "parse-github-url": "^1.0.2",
     "parse-link-header": "^2.0.0",
     "pinpoint": "^1.1.0",
@@ -174,9 +174,13 @@
     "undici": "^7.16.0"
   },
   "peerDependencies": {
-    "undici": "^6.28.0 || ^7"
+    "typescript": "*",
+    "undici": "^6.28.0 || ^7 || ^8"
   },
   "peerDependenciesMeta": {
+    "typescript": {
+      "optional": true
+    },
     "undici": {
       "optional": true
     }

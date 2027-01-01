@@ -112,3 +112,49 @@ describe("getPlatformReviewDSLRepresentation", () => {
     })
   })
 })
+
+describe("findTypeOfLine", () => {
+  let bbs: BitBucketServer
+
+  beforeEach(() => {
+    const api = new BitBucketServerAPI({} as RepoMetaData, { host: "fake://host" })
+    bbs = new BitBucketServer(api)
+  })
+
+  const gitWithDiff = (diff: any) => ({ structuredDiffForFile: async () => diff } as any)
+
+  // A file diff with two hunks, as BitBucketServerGit builds it from the diff endpoint
+  const twoHunkDiff = {
+    chunks: [
+      {
+        changes: [
+          { type: "normal", ln1: 1, ln2: 1, content: " a" },
+          { type: "add", ln: 2, content: "+b" },
+        ],
+      },
+      {
+        changes: [
+          { type: "normal", ln1: 50, ln2: 51, content: " y" },
+          { type: "add", ln: 52, content: "+z" },
+        ],
+      },
+    ],
+  }
+
+  it("finds an added line in the first hunk", async () => {
+    await expect(bbs.findTypeOfLine(gitWithDiff(twoHunkDiff), 2, "file.ts")).resolves.toEqual("add")
+  })
+
+  it("finds lines in a later hunk", async () => {
+    await expect(bbs.findTypeOfLine(gitWithDiff(twoHunkDiff), 52, "file.ts")).resolves.toEqual("add")
+    await expect(bbs.findTypeOfLine(gitWithDiff(twoHunkDiff), 51, "file.ts")).resolves.toEqual("normal")
+  })
+
+  it("rejects a line outside the diff", async () => {
+    await expect(bbs.findTypeOfLine(gitWithDiff(twoHunkDiff), 30, "file.ts")).rejects.toBeUndefined()
+  })
+
+  it("rejects when the file has no diff", async () => {
+    await expect(bbs.findTypeOfLine(gitWithDiff(null), 2, "file.ts")).rejects.toBeUndefined()
+  })
+})

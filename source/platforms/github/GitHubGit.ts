@@ -30,8 +30,7 @@ function githubCommitToGitCommit(ghCommit: GitHubCommit): GitCommit {
 
 export default async function gitDSLForGitHub(api: GitHubAPI): Promise<GitJSONDSL> {
   // We'll need all this info to be able to generate a working GitDSL object
-  const diff = await api.getPullRequestDiff()
-  const getCommits = await api.getPullRequestCommits()
+  const [diff, getCommits] = await Promise.all([api.getPullRequestDiff(), api.getPullRequestCommits()])
   const commits = getCommits.map(githubCommitToGitCommit)
   return diffToGitJSONDSL(diff, commits)
 }
@@ -56,6 +55,11 @@ export const gitHubGitDSL = (github: GitHubDSL, json: GitJSONDSL, githubAPI?: Gi
     headSHA: github.pr.head.sha,
     getFileContents: github.utils.fileContents,
     getFullDiff: ghAPI.getPullRequestDiff,
+    getChangedLineCounts: async () => {
+      // getPullRequestFiles logs the error, and the other files can still be counted
+      const files = await ghAPI.getPullRequestFiles().catch(() => [])
+      return new Map(files.map((file): [string, number] => [file.filename, file.additions + file.deletions]))
+    },
   }
 
   d("Setting up git DSL with: ", config)

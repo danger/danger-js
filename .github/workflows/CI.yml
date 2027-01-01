@@ -62,3 +62,41 @@ jobs:
         name: "Make a small babel app"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - run: |
+          mkdir danger_ts7_test
+          cd danger_ts7_test
+          yarn init --yes
+          yarn add file:.. typescript@^7
+          printf 'import { warn } from "danger"\nconst count: number = 1\nwarn(`Transpiled by TypeScript ${count}`)\n' > dangerfile.ts
+          echo "Testing a TypeScript Dangerfile transpiled with TypeScript 7"
+          DEBUG="*" yarn danger ci --text-only
+          cd ..
+          rm -rf danger_ts7_test
+        name: "Make a TypeScript 7 app"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  undici:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - undici: "6"
+            node: "22"
+          # Node 22 only polyfills Symbol.dispose outside vm contexts, so undici 8 breaks under jest there
+          - undici: "8"
+            node: "24"
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
+      # 7 is the installed default and covered by the test job; check the rest of the peer range
+      - run: yarn install
+      - run: yarn add undici@^${{ matrix.undici }} --ignore-engines
+      - run: yarn type-check
+      - run: yarn test

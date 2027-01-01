@@ -12,7 +12,6 @@ export function dangerfilePath(program: any): string {
     return program.dangerfile
   }
 
-
   if (existsSync("dangerfile.mts")) {
     return "dangerfile.mts"
   }
@@ -29,6 +28,10 @@ export function dangerfilePath(program: any): string {
     return "dangerfile.js"
   }
 
+  if (existsSync("dangerfile.cjs")) {
+    return "dangerfile.cjs"
+  }
+
   if (existsSync("Dangerfile.mts")) {
     return "Dangerfile.mts"
   }
@@ -43,6 +46,10 @@ export function dangerfilePath(program: any): string {
 
   if (existsSync("Dangerfile.js")) {
     return "Dangerfile.js"
+  }
+
+  if (existsSync("Dangerfile.cjs")) {
+    return "Dangerfile.cjs"
   }
 
   throw new Error(`Could not find a 'dangerfile.js' or 'dangerfile.ts' in the current working directory (${cwd()}).`)

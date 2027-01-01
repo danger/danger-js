@@ -4,7 +4,7 @@ import { GitCommit } from "../../dsl/Commit"
 export const localGetCommits = (base: string, head: string) => {
   const options = {
     number: 100,
-    branch: `${base}...${head}`,
+    branch: `${base}..${head}`,
     fields: [
       "hash",
       "abbrevParentHashes",
@@ -15,7 +15,7 @@ export const localGetCommits = (base: string, head: string) => {
       "committerName",
       "committerEmail",
       "committerDate",
-      "subject",
+      "message",
     ] as const,
   }
 
@@ -31,7 +31,7 @@ export const localGetCommits = (base: string, head: string) => {
       email: commit.committerEmail,
       date: commit.committerDate,
     },
-    message: commit.subject,
+    message: commit.message,
     tree: commit.treeHash,
     url: "fake.danger.systems/" + commit.hash,
   }))

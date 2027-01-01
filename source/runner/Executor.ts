@@ -18,7 +18,7 @@ import {
 import {
   template as githubResultsTemplate,
   inlineTemplate as githubResultsInlineTemplate,
-  fileLineToString,
+  fileLineToString as githubFileLineToString,
   messageForResultWithIssues as githubMessageForResultWithIssues,
 } from "./templates/githubIssueTemplate"
 import {
@@ -29,6 +29,7 @@ import {
 import {
   template as bitbucketCloudTemplate,
   inlineTemplate as bitbucketCloudInlineTemplate,
+  fileLineToString as bitbucketCloudFileLineToString,
   messageForResultWithIssues as bitbucketCloudMessageForResultWithIssues,
 } from "./templates/bitbucketCloudTemplate"
 import exceptionRaisedTemplate from "./templates/exceptionRaisedTemplate"
@@ -37,6 +38,7 @@ import { debug } from "../debug"
 import chalk from "chalk"
 import { sentence, href, compliment } from "./DangerUtils"
 import { DangerRunner } from "./runners/runner"
+import { Violation } from "../dsl/Violation"
 import { GitDSL } from "../dsl/GitDSL"
 import { DangerDSL } from "../dsl/DangerDSL"
 import { emptyGitJSON } from "../platforms/github/GitHubGit"
@@ -154,7 +156,7 @@ export class Executor {
     }
 
     if (this.options.failOnErrors && results.fails.length > 0) {
-      this.process.exitCode = 1
+      this.process.exitCode ||= 1
     }
   }
   /**
@@ -293,6 +295,17 @@ export class Executor {
         this.log("Found only messages, passing those to review.")
       }
 
+      if (git && isBitbucketCloud()) {
+        // Use line zero to group and update whole-file comments separately from numbered lines.
+        const fileComment = (v: Violation) => (v.file && v.line == null ? { ...v, line: 0 } : v)
+        results = {
+          ...results,
+          fails: fails.map(fileComment),
+          warnings: warnings.map(fileComment),
+          messages: messages.map(fileComment),
+          markdowns: markdowns.map(fileComment),
+        }
+      }
       let mergedResults = regularResults(results)
       if (git !== undefined) {
         const previousComments = await this.platform.getInlineComments(dangerID)
@@ -306,20 +319,16 @@ export class Executor {
       if (isEmptyResults(mergedResults)) {
         this.platform.deleteMainComment(dangerID)
       } else {
-        let commitID
-        if (this.ciSource.commitHash !== undefined) {
-          commitID = this.ciSource.commitHash
-        } else if (git !== undefined) {
-          commitID = git.commits[git.commits.length - 1].sha
+        const bitbucketServerHost = process.env["DANGER_BITBUCKETSERVER_HOST"]
+        let commitID = this.ciSource.commitHash
+        if (commitID === undefined && git !== undefined) {
+          // Bitbucket Server lists commits newest first, so use the head of the reviewed diff.
+          commitID = bitbucketServerHost ? git.head : git.commits[git.commits.length - 1].sha
         }
         let comment
-        if (process.env["DANGER_BITBUCKETSERVER_HOST"]) {
+        if (bitbucketServerHost) {
           comment = bitbucketServerTemplate(dangerID, mergedResults, commitID)
-        } else if (
-          process.env["DANGER_BITBUCKETCLOUD_OAUTH_KEY"] ||
-          process.env["DANGER_BITBUCKETCLOUD_USERNAME"] ||
-          process.env["DANGER_BITBUCKETCLOUD_REPO_ACCESSTOKEN"]
-        ) {
+        } else if (isBitbucketCloud()) {
           comment = bitbucketCloudTemplate(dangerID, mergedResults, commitID)
         } else {
           comment = githubResultsTemplate(dangerID, mergedResults, commitID)
@@ -360,7 +369,13 @@ export class Executor {
     dangerID: string
   ) {
     const urlForInfo = issueURL || this.ciSource.ciRunURL
-    const successPosting = await this.platform.updateStatus(passed, messageForResults(results), urlForInfo, dangerID)
+    const successPosting = await this.platform.updateStatus(
+      passed,
+      messageForResults(results),
+      urlForInfo,
+      dangerID,
+      this.ciSource.commitHash
+    )
 
     if (!successPosting) {
       this.log("Could not add a commit status, the GitHub token for Danger does not have access rights.")
@@ -369,7 +384,7 @@ export class Executor {
 
     if (!successPosting && !passed) {
       this.d("Failing the build due to handleResultsPostingToPlatform not successfully setting a commit status")
-      process.exitCode = 1
+      this.process.exitCode ||= 1
     }
   }
 
@@ -384,7 +399,7 @@ export class Executor {
       return new Promise((resolve) => resolve(results))
     }
 
-    const inlineResults = resultsIntoInlineResults(results)
+    const inlineResults = resultsIntoInlineResults(results, isBitbucketCloud())
     const sortedInlineResults = sortInlineResults(inlineResults)
 
     let emptyResult: DangerResults = {
@@ -402,6 +417,7 @@ export class Executor {
     let deleteComments = Array.isArray(previousComments) ? previousComments.filter((c) => c.ownedByDanger) : []
     let commentPromises: Promise<any>[] = []
     const inlineResultsForReview: DangerInlineResults[] = []
+    const fileLineToString = isBitbucketCloud() ? bitbucketCloudFileLineToString : githubFileLineToString
     for (let inlineResult of sortedInlineResults) {
       const index = deleteComments.findIndex((p) =>
         p.body.includes(fileLineToString(inlineResult.file, inlineResult.line))
@@ -484,7 +500,7 @@ export class Executor {
     let comment
     if (process.env["DANGER_BITBUCKETSERVER_HOST"]) {
       comment = bitbucketServerInlineTemplate(this.options.dangerID, results, inlineResults.file, inlineResults.line)
-    } else if (process.env["DANGER_BITBUCKETCLOUD_OAUTH_KEY"] || process.env["DANGER_BITBUCKETCLOUD_USERNAME"]) {
+    } else if (isBitbucketCloud()) {
       comment = bitbucketCloudInlineTemplate(this.options.dangerID, results, inlineResults.file, inlineResults.line)
     } else {
       comment = githubResultsInlineTemplate(this.options.dangerID, results, inlineResults.file, inlineResults.line)
@@ -509,13 +525,21 @@ export class Executor {
   }
 }
 
+const isBitbucketCloud = () =>
+  !process.env["DANGER_BITBUCKETSERVER_HOST"] &&
+  !!(
+    process.env["DANGER_BITBUCKETCLOUD_OAUTH_KEY"] ||
+    process.env["DANGER_BITBUCKETCLOUD_USERNAME"] ||
+    process.env["DANGER_BITBUCKETCLOUD_REPO_ACCESSTOKEN"]
+  )
+
 const messageForResults = (results: DangerResults) => {
   if (!results.fails.length && !results.warnings.length) {
     return `All green. ${compliment()}`
   } else {
     if (process.env["DANGER_BITBUCKETSERVER_HOST"]) {
       return bitbucketMessageForResultWithIssues
-    } else if (process.env["DANGER_BITBUCKETCLOUD_OAUTH_KEY"] || process.env["DANGER_BITBUCKETCLOUD_USERNAME"]) {
+    } else if (isBitbucketCloud()) {
       return bitbucketCloudMessageForResultWithIssues
     } else {
       return githubMessageForResultWithIssues
