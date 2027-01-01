@@ -25,21 +25,23 @@ export function pullRequestParser(address: string): PullRequestParts | null {
       }
     }
 
+    // shape: http://github.com/proj/repo/pull/1 (sub-pages and query params may follow the number)
+    // Checked before BitBucket Cloud so a GitHub repo named e.g. "pull-requests" is not misread.
+    const githubParts = components.path.match(/^\/([^/]+\/[^/]+)\/pull\/(\d+)(?:[/?#]|$)/)
+    if (githubParts) {
+      return {
+        platform: GitHub.name,
+        repo: githubParts[1],
+        pullRequestNumber: githubParts[2],
+      }
+    }
+
     // shape: https://bitbucket.org/proj/repo/pull-requests/1
     if (includes(components.path, "pull-requests")) {
       return {
         platform: BitBucketCloud.name,
         repo: components.path.split("/pull-requests")[0].slice(1),
         pullRequestNumber: components.path.split("/pull-requests/")[1].split("/")[0],
-      }
-    }
-
-    // shape: http://github.com/proj/repo/pull/1
-    if (includes(components.path, "pull")) {
-      return {
-        platform: GitHub.name,
-        repo: components.path.split("/pull")[0].slice(1),
-        pullRequestNumber: components.path.split("/pull/")[1],
       }
     }
 
