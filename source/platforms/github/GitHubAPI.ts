@@ -76,6 +76,7 @@ export class GitHubAPI {
   private readonly d = debug("GitHubAPI")
 
   private pr: GitHubPRDSL | undefined
+  private commits: Promise<any[]> | undefined
 
   constructor(public readonly repoMetadata: RepoMetaData, public readonly token?: APIToken) {
     // This allows Peril to DI in a new Fetch function
@@ -291,10 +292,17 @@ export class GitHubAPI {
     }
   }
 
-  getPullRequestCommits = async (): Promise<any[]> => {
-    const repo = this.repoMetadata.repoSlug
-    const prID = this.repoMetadata.pullRequestID
-    return await this.getAllOfResource(`repos/${repo}/pulls/${prID}/commits`)
+  getPullRequestCommits = (): Promise<any[]> => {
+    if (!this.commits) {
+      const repo = this.repoMetadata.repoSlug
+      const prID = this.repoMetadata.pullRequestID
+      // Keep the promise, so that callers at the same time share one request
+      this.commits = this.getAllOfResource(`repos/${repo}/pulls/${prID}/commits`).catch((error) => {
+        this.commits = undefined
+        throw error
+      })
+    }
+    return this.commits
   }
 
   /** Get every available page from a GitHub list endpoint. */

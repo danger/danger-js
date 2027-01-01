@@ -30,8 +30,7 @@ function githubCommitToGitCommit(ghCommit: GitHubCommit): GitCommit {
 
 export default async function gitDSLForGitHub(api: GitHubAPI): Promise<GitJSONDSL> {
   // We'll need all this info to be able to generate a working GitDSL object
-  const diff = await api.getPullRequestDiff()
-  const getCommits = await api.getPullRequestCommits()
+  const [diff, getCommits] = await Promise.all([api.getPullRequestDiff(), api.getPullRequestCommits()])
   const commits = getCommits.map(githubCommitToGitCommit)
   return diffToGitJSONDSL(diff, commits)
 }

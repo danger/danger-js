@@ -35,17 +35,67 @@ const utils = (pr: GitHubPRDSL | undefined, api: GitHub): GitHubUtilsDSL => {
 
   return {
     fileLinks,
-    fileContents: fileContentsGenerator(api, pr && pr.head.repo.full_name, pr && pr.head.ref),
+    fileContents: fileContentsGenerator(api, pr && pr.head.repo.full_name, pr && pr.head.sha),
     createUpdatedIssueWithID: createUpdatedIssueWithIDGenerator(api),
     createOrAddLabel: createOrAddLabel(pr, api),
     createOrUpdatePR: createOrUpdatePR(pr, api),
   }
 }
 
+/** A branch can move during a run, but the files at a full commit SHA never change */
+const isCommitSHA = (ref: string | undefined) => !!ref && /^([0-9a-f]{40}|[0-9a-f]{64})$/i.test(ref)
+
 /** Generates the fileContents function, needed so that Peril can re-create this func for an event */
-export const fileContentsGenerator =
-  (api: GitHub, defaultRepoSlug: string | undefined, defaultRef: string | undefined) =>
-  async (path: string, repoSlug?: string, ref?: string): Promise<string> => {
+export const fileContentsGenerator = (
+  api: GitHub,
+  defaultRepoSlug: string | undefined,
+  defaultRef: string | undefined
+) => {
+  const downloads = new Map<string, Promise<string>>()
+
+  const download = async (path: string, repoSlug: string, ref: string | undefined): Promise<string> => {
+    const opts = {
+      ref,
+      path,
+      repo: repoSlug.split("/")[1],
+      owner: repoSlug.split("/")[0],
+    }
+    // response of getContent() can be one of 4 things. We are interested in file responses only
+    // https://docs.github.com/en/rest/reference/repos#get-repository-content
+    const response = await api.repos.getContent(opts)
+    if (!response || !response.data) {
+      return ""
+    }
+    if (Array.isArray(response.data)) {
+      // If we get an array, we have a directory
+      return ""
+    }
+    if (response.data.type === "file" && response.data.content) {
+      const encoding = encodingParser(response.data.encoding)
+      const buffer = Buffer.from(response.data.content, encoding)
+      return buffer.toString()
+    } else {
+      return ""
+    }
+  }
+
+  const downloadOnce = (path: string, repoSlug: string, ref: string | undefined): Promise<string> => {
+    const key = JSON.stringify([repoSlug, ref, path])
+    const existing = downloads.get(key)
+    if (existing) {
+      return existing
+    }
+
+    const contents = download(path, repoSlug, ref).catch((error) => {
+      // It could be a temporary problem, so let the next call try again
+      downloads.delete(key)
+      throw error
+    })
+    downloads.set(key, contents)
+    return contents
+  }
+
+  return async (path: string, repoSlug?: string, ref?: string): Promise<string> => {
     // Use the current state of PR if no repo/ref is passed
     if (!repoSlug) {
       repoSlug = defaultRepoSlug
@@ -59,34 +109,13 @@ export const fileContentsGenerator =
       throw new Error("You used fileContentsGenerator in a non-PR without specifying the repoSlug")
     }
 
-    const opts = {
-      ref,
-      path,
-      repo: repoSlug.split("/")[1],
-      owner: repoSlug.split("/")[0],
-    }
     try {
-      // response of getContent() can be one of 4 things. We are interested in file responses only
-      // https://docs.github.com/en/rest/reference/repos#get-repository-content
-      const response = await api.repos.getContent(opts)
-      if (!response || !response.data) {
-        return ""
-      }
-      if (Array.isArray(response.data)) {
-        // If we get an array, we have a directory
-        return ""
-      }
-      if (response.data.type === "file" && response.data.content) {
-        const encoding = encodingParser(response.data.encoding)
-        const buffer = Buffer.from(response.data.content, encoding)
-        return buffer.toString()
-      } else {
-        return ""
-      }
+      return await (isCommitSHA(ref) ? downloadOnce(path, repoSlug, ref) : download(path, repoSlug, ref))
     } catch {
       return ""
     }
   }
+}
 
 /** Generates the createUpdatedIssueWithID function, needed so that Peril can re-create this func for an event */
 export const createUpdatedIssueWithIDGenerator =
