@@ -36,6 +36,10 @@ lockfile. Before, these files counted as zero lines. - [@Claniel]
 
 Dangerfiles written as ES modules (`dangerfile.mjs` and `dangerfile.mts`) now run on Windows, instead of failing with `ERR_UNSUPPORTED_ESM_URL_SCHEME`. On every platform, they now also run from a folder with a `#` or `%` in its path. - [@IgorReszczynski]
 
+A JavaScript Dangerfile can now use `const fs = require('fs')`, or any other declaration, before it requires `danger`.
+Danger used to remove every line from the first `const`, `let` or `var` up to `require('danger')`, so the run failed with
+errors such as `fs is not defined`. - [@IbnuJabir]
+
 <!-- Your comment above this -->
 
 ## 14.2.2
@@ -2207,6 +2211,7 @@ Not usable for others, only stubs of classes etc. - [@orta]
 [@hmschreiner]: https://github.com/hmschreiner
 [@hongrich]: https://github.com/hongrich
 [@HonzaMac]: https://github.com/HonzaMac
+[@IbnuJabir]: https://github.com/IbnuJabir
 [@igorbek]: https://github.com/igorbek
 [@IgorReszczynski]: https://github.com/IgorReszczynski
 [@iljadaderko]: https://github.com/IljaDaderko

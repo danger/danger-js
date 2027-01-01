@@ -1,7 +1,10 @@
+// Neither pattern may run into a line that starts another declaration or import
 // https://regex101.com/r/Jxa3KX/4
-const requirePattern = /(const|let|var)(.|\n)*? require\(('|")danger('|")\);?$/gm
+const requirePattern =
+  /\b(const|let|var)\b((?!\n[ \t]*(import|const|let|var)[\s{])[\s\S])*? require\(('|")danger('|")\);?$/gm
 //  https://regex101.com/r/hdEpzO/3
-const es6Pattern = /import((?!from)(?!require)(.|\n))*?(from|require\()\s?('|")danger('|")\)?;?$/gm
+const es6Pattern =
+  /\bimport\b((?!from)(?!require)(?!\n[ \t]*(import|const|let|var)[\s{])[\s\S])*?(from|require\()\s?('|")danger('|")\)?;?$/gm
 
 /**
  * This produces a closure that can be passed to string.replace
