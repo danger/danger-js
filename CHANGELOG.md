@@ -42,6 +42,8 @@ errors such as `fs is not defined`. - [@IbnuJabir]
 
 On Bitbucket Cloud, a message with a file path and no line number now appears on the file and can be updated on later runs. - [@Valexander7]
 
+`danger local` now includes the body and trailers of each commit in `danger.git.commits`, so rules can check breaking change notes. - [@Valexander7]
+
 <!-- Your comment above this -->
 
 ## 14.2.2

@@ -15,7 +15,7 @@ export const localGetCommits = (base: string, head: string) => {
       "committerName",
       "committerEmail",
       "committerDate",
-      "subject",
+      "message",
     ] as const,
   }
 
@@ -31,7 +31,7 @@ export const localGetCommits = (base: string, head: string) => {
       email: commit.committerEmail,
       date: commit.committerDate,
     },
-    message: commit.subject,
+    message: commit.message,
     tree: commit.treeHash,
     url: "fake.danger.systems/" + commit.hash,
   }))
