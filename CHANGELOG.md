@@ -15,6 +15,7 @@
 ## Main
 
 <!-- Your comment below this -->
+Bitbucket Server comments now show the pull request head when CI doesn't provide a commit hash. - [@tot19]
 
 Danger now keeps a subprocess's nonzero exit code when `--failOnErrors` is enabled or when Danger can't post a failing
 commit status. - [@tot19]

@@ -194,6 +194,28 @@ describe("setup", () => {
     expect(exec.process.exitCode).toEqual(0)
   })
 
+  it.each([undefined, "ci-sha"])("Reports the Bitbucket Server head with CI hash %s", async (commitHash) => {
+    const platform = new FakePlatform()
+    const ci = Object.assign(new FakeCI({}), { commitHash })
+    const exec = new Executor(ci, platform, inlineRunner, defaultConfig, new FakeProcces())
+    const git = await platform.getPlatformGitRepresentation()
+    git.commits.push({ ...git.commits[0], sha: "older-sha" })
+    platform.updateOrCreateComment = jest.fn()
+
+    const originalEnv = process.env
+    process.env = { ...originalEnv, DANGER_BITBUCKETSERVER_HOST: "https://bitbucket.example.com" }
+    try {
+      await exec.handleResults(warnResults, git)
+    } finally {
+      process.env = originalEnv
+    }
+
+    expect(platform.updateOrCreateComment).toBeCalledWith(
+      defaultConfig.dangerID,
+      expect.stringContaining(`against ${commitHash || git.head}`)
+    )
+  })
+
   it("Updates or Creates comments for warnings", async () => {
     const platform = new FakePlatform()
     const exec = new Executor(new FakeCI({}), platform, inlineRunner, defaultConfig, new FakeProcces())
