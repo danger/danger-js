@@ -134,7 +134,7 @@ export const typescriptify = (content: string, dir: string, esm: boolean = false
 
   // Support custom TSC options, but also fallback to defaults
   const compilerOptions = tsConfig || ts.getDefaultCompilerOptions()
-  const result = ts.transpileModule(content, sanitizeTSConfig(compilerOptions, esm))
+  const result = ts.transpileModule(content, sanitizeTSConfig(ts, compilerOptions, content, esm))
   return result.outputText
 }
 
@@ -192,12 +192,12 @@ const typescript7ify = (content: string, compilerOptions: any, configDirectory: 
   return api.transpileModule(content, { compilerOptions: options }).outputText
 }
 
-const sanitizeTSConfig = (config: any, esm: boolean = false) => {
-  if (!config.compilerOptions) {
-    return config
-  }
+/** Without a `module` option, the output format depends on the version of TypeScript and on `target` */
+const defaultsToESModules = (ts: any, compilerOptions: any): boolean =>
+  /^export /m.test(ts.transpileModule("export {}", { compilerOptions }).outputText)
 
-  const safeConfig = config
+const sanitizeTSConfig = (ts: any, config: any, content: string, esm: boolean) => {
+  const compilerOptions = { ...config.compilerOptions }
 
   // It can make sense to ship TS code with modules
   // for `import`/`export` syntax, but as we're running
@@ -206,17 +206,20 @@ const sanitizeTSConfig = (config: any, esm: boolean = false) => {
   //
   // @see https://github.com/apollographql/react-apollo/pull/1402#issuecomment-351810274
   //
-  if (safeConfig.compilerOptions.module) {
-    if (!esm) {
-      // .ts files should fall back to commonjs
-      safeConfig.compilerOptions.module = "commonjs"
-    } else {
-      // .mts files must use `import`/`export` syntax
-      safeConfig.compilerOptions.module = "es6"
-    }
+  if (compilerOptions.module) {
+    // .ts files should fall back to commonjs, .mts files must use `import`/`export` syntax
+    compilerOptions.module = esm ? "es6" : "commonjs"
+  } else if (esm && !defaultsToESModules(ts, compilerOptions)) {
+    compilerOptions.module = "es6"
+  } else if (!esm && defaultsToESModules(ts, compilerOptions) && !/\bimport\.meta\b/.test(content)) {
+    // node16 is commonjs which keeps `import()`. TypeScript before 4.7 doesn't know it and uses its default.
+    // A file with `import.meta` only works as an ES module.
+    compilerOptions.module = "node16"
+    // With "bundler", node16 means ES modules
+    delete compilerOptions.moduleResolution
   }
 
-  return safeConfig
+  return { ...config, compilerOptions }
 }
 
 export const babelify = (content: string, filename: string, extraPlugins: string[]): string => {

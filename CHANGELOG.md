@@ -30,6 +30,11 @@ instead of from its branch, so a push during the run no longer changes the resul
 Relative imports now work in a `dangerfile.mts` outside of the folder where you run Danger, and Danger no longer leaves a
 `._dangerfile.mjs` file behind. Danger also finds a `dangerfile.cjs` by default. - [@orta]
 
+A TypeScript Dangerfile now works when your `tsconfig.json` has no `module` option. Without it, a `dangerfile.ts` with an
+`import` could not import your other TypeScript files or use `require` and `__dirname`, if you use TypeScript 6 or set
+`target` to `es2015` or newer. A `dangerfile.mts` with an `import` failed with "exports is not defined" if you use
+TypeScript 5 or older without such a `target`. - [@IgorReszczynski]
+
 <!-- Your comment above this -->
 
 ## 14.3.0
