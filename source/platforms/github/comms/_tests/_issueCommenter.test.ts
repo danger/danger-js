@@ -22,3 +22,28 @@ it("forwards commitHash to api.updateStatus", async () => {
   await expect(commenter.updateStatus(false, "message", "https://url.com", "Danger", commitHash)).resolves.toBe(true)
   expect(api.updateStatus).toHaveBeenCalledWith(false, "message", "https://url.com", "Danger", commitHash)
 })
+
+it.each([
+  [{ message: "Resource not accessible by personal access token" }, "Resource not accessible by personal access token"],
+  [
+    {
+      message: "Validation Failed",
+      errors: [
+        { resource: "IssueComment", code: "unprocessable", message: "Body is too long (maximum is 65536 characters)" },
+      ],
+    },
+    "Validation Failed: Body is too long (maximum is 65536 characters)",
+  ],
+  [{ message: "Validation Failed", errors: [{ code: "missing_field" }] }, "Validation Failed"],
+  [{}, "the response had no comment URL"],
+  [{ html_url: "https://url.com" }, undefined],
+])("reports why GitHub did not accept a comment %j", async (response, expected) => {
+  const api = {
+    getDangerCommentIDs: jest.fn().mockResolvedValue([]),
+    postPRComment: jest.fn().mockResolvedValue(response),
+  } as unknown as GitHubAPI
+  const commenter = GitHubIssueCommenter(api)
+
+  await commenter.updateOrCreateComment("Danger", "message")
+  expect(commenter.getCommentError()).toEqual(expected)
+})

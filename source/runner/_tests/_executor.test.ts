@@ -560,6 +560,109 @@ describe("setup", () => {
     expect(platform.deleteInlineComment).toHaveBeenCalledTimes(2)
   })
 
+  describe("when GitHub does not accept the comment", () => {
+    const refusal = { message: "Resource not accessible by personal access token" }
+    const accepted = { html_url: "https://github.com/o/r/pull/1#issuecomment-1" }
+
+    const gitHubWithResponse = (response: object, existingCommentIDs: string[] = []) => {
+      const api = new GitHubAPI({ repoSlug: "o/r", pullRequestID: "1" }, "token")
+      api.getDangerCommentIDs = jest.fn().mockResolvedValue(existingCommentIDs)
+      api.postPRComment = jest.fn().mockResolvedValue(response)
+      api.updateCommentWithID = jest.fn().mockResolvedValue(response)
+      api.deleteCommentWithID = jest.fn().mockResolvedValue(false)
+      api.getPullRequestInlineComments = jest.fn().mockResolvedValue([])
+      api.updateStatus = jest.fn().mockResolvedValue(false)
+      return { api, platform: GitHub(api) }
+    }
+
+    const run = async (platform: any, config: Partial<ExecutorOptions>, results = warnResults, initial = 0) => {
+      const exec = new Executor(
+        fakeCI,
+        platform,
+        inlineRunner,
+        { ...defaultConfig, ...config },
+        new FakeProcces(initial)
+      )
+      await exec.handleResults(results)
+      return exec.process.exitCode
+    }
+
+    it.each([
+      ["creating a comment", {}, []],
+      ["updating a comment", {}, ["1"]],
+      ["using newComment", { newComment: true }, []],
+      ["using removePreviousComments", { removePreviousComments: true }, []],
+    ])("fails with failOnErrors when %s", async (_name, config, existing) => {
+      const { platform } = gitHubWithResponse(refusal, existing)
+      expect(await run(platform, { ...config, failOnErrors: true })).toEqual(1)
+    })
+
+    it.each([{}, { newComment: true }])("does not fail without failOnErrors %j", async (config) => {
+      const { platform } = gitHubWithResponse(refusal)
+      expect(await run(platform, config)).toEqual(0)
+    })
+
+    it.each([{}, { newComment: true }])("does not fail when the comment is accepted %j", async (config) => {
+      const { platform } = gitHubWithResponse(accepted)
+      expect(await run(platform, { ...config, failOnErrors: true })).toEqual(0)
+    })
+
+    it("does not fail when there is nothing to report", async () => {
+      const { api, platform } = gitHubWithResponse(refusal, ["1"])
+      expect(await run(platform, { failOnErrors: true }, emptyResults)).toEqual(0)
+      expect(api.updateCommentWithID).not.toHaveBeenCalled()
+      expect(api.postPRComment).not.toHaveBeenCalled()
+    })
+
+    it("does not fail for a text only run", async () => {
+      const { api, platform } = gitHubWithResponse(refusal)
+      expect(await run(platform, { failOnErrors: true, stdoutOnly: true })).toEqual(0)
+      expect(api.postPRComment).not.toHaveBeenCalled()
+    })
+
+    it("does not fail when all results are posted inline", async () => {
+      const { api, platform } = gitHubWithResponse(refusal)
+      platform.createInlineReview = jest.fn().mockResolvedValue({})
+      const exec = new Executor(
+        fakeCI,
+        platform,
+        inlineRunner,
+        { ...defaultConfig, failOnErrors: true },
+        new FakeProcces()
+      )
+      const dsl = await defaultDsl(new FakePlatform())
+
+      await exec.handleResults(inlineWarnResults, dsl.git)
+      expect(platform.createInlineReview).toHaveBeenCalled()
+      expect(api.postPRComment).not.toHaveBeenCalled()
+      expect(exec.process.exitCode).toEqual(0)
+    })
+
+    it("keeps an earlier nonzero exit code", async () => {
+      const { platform } = gitHubWithResponse(refusal)
+      expect(await run(platform, { failOnErrors: true }, warnResults, 7)).toEqual(7)
+    })
+  })
+
+  it.each([{}, { newComment: true }])(
+    "Does not fail with failOnErrors when another platform returns no comment URL %j",
+    async (config) => {
+      const platform = new FakePlatform()
+      platform.updateOrCreateComment = jest.fn().mockResolvedValue(undefined)
+      platform.createComment = jest.fn().mockResolvedValue(undefined)
+      const exec = new Executor(
+        fakeCI,
+        platform,
+        inlineRunner,
+        { ...defaultConfig, ...config, failOnErrors: true },
+        new FakeProcces()
+      )
+
+      await exec.handleResults(warnResults)
+      expect(exec.process.exitCode).toEqual(0)
+    }
+  )
+
   it.each([
     [0, 1],
     [7, 7],
