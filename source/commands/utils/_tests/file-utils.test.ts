@@ -18,6 +18,11 @@ describe("dangerfilePath", () => {
     expect(dangerfilePath({})).toEqual("dangerfile.ts")
   })
 
+  it.each(["dangerfile.cjs", "Dangerfile.cjs"])("should find a %s", (filename) => {
+    mockDangerfilePath = filename
+    expect(dangerfilePath({})).toEqual(filename)
+  })
+
   it("should raise if nothing exists", () => {
     mockDangerfilePath = "dangerfile.tsjs"
     expect(() => dangerfilePath({})).toThrow()

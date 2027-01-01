@@ -2,6 +2,7 @@ import { execFileSync } from "child_process"
 import * as fs from "fs"
 import * as os from "os"
 import * as path from "path"
+import * as ts from "typescript"
 
 // Jest can't run a native `import()` without extra Node flags, so the runner gets its own Node process
 const script = `
@@ -46,4 +47,42 @@ describe("ES module Dangerfiles", () => {
     },
     60000
   )
+
+  it.each(["dangerfile.mjs", "dangerfile.mts"])(
+    "runs a %s which imports danger, from its own folder",
+    (filename) => {
+      const folder = path.join(dir, "scripts")
+      fs.mkdirSync(folder)
+      fs.writeFileSync(path.join(folder, "helper.mjs"), `export const text = "from a helper"`)
+      fs.writeFileSync(
+        path.join(folder, filename),
+        `import { warn } from "danger"\nimport { text } from "./helper.mjs"\nwarn(await text)`
+      )
+
+      const results = runDangerfile(dir, path.join("scripts", filename))
+
+      expect(results.fails).toEqual([])
+      expect(results.warnings).toEqual([{ message: "from a helper" }])
+      expect(fs.readdirSync(folder).sort()).toEqual([filename, "helper.mjs"])
+    },
+    60000
+  )
+
+  it("lets a file which the Dangerfile imports use danger", () => {
+    const danger = path.join(dir, "node_modules", "danger")
+    fs.mkdirSync(danger, { recursive: true })
+    const source = fs.readFileSync(path.resolve("source/danger.ts"), "utf8")
+    const compilerOptions = { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES5 }
+    fs.writeFileSync(path.join(danger, "index.js"), ts.transpileModule(source, { compilerOptions }).outputText)
+    fs.writeFileSync(
+      path.join(dir, "rule.mjs"),
+      `import { danger, warn } from "danger"\nexport const rule = () => warn(typeof danger)`
+    )
+    fs.writeFileSync(path.join(dir, "dangerfile.mjs"), `import { rule } from "./rule.mjs"\nrule()`)
+
+    const results = runDangerfile(dir, "dangerfile.mjs")
+
+    expect(results.fails).toEqual([])
+    expect(results.warnings).toEqual([{ message: "object" }])
+  }, 60000)
 })
