@@ -21,6 +21,10 @@ It also downloads each version of a file only once per run, so rules which read 
 API requests. `danger.github.utils.fileContents` now reads from the pull request's latest commit when Danger started,
 instead of from its branch, so a push during the run no longer changes the result. - [@orta]
 
+`import { danger } from "danger"` now works in a `dangerfile.mjs`, and in the files which an ES module Dangerfile imports.
+Relative imports now work in a `dangerfile.mts` outside of the folder where you run Danger, and Danger no longer leaves a
+`._dangerfile.mjs` file behind. Danger also finds a `dangerfile.cjs` by default. - [@orta]
+
 <!-- Your comment above this -->
 
 ## 14.3.0
