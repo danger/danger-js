@@ -30,6 +30,9 @@ instead of from its branch, so a push during the run no longer changes the resul
 Relative imports now work in a `dangerfile.mts` outside of the folder where you run Danger, and Danger no longer leaves a
 `._dangerfile.mjs` file behind. Danger also finds a `dangerfile.cjs` by default. - [@orta]
 
+Fix `danger ci`, `danger pr`, and `danger local` failing with `Script not found "runner"` when run natively under Bun
+(`bunx --bun danger`). - [@fbartho]
+
 <!-- Your comment above this -->
 
 ## 14.3.0
