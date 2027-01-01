@@ -16,6 +16,11 @@
 
 <!-- Your comment below this -->
 
+Danger starts faster on GitHub, because it now asks for the details of a pull request all at once instead of one by one.
+It also downloads each version of a file only once per run, so rules which read the same files are faster and use fewer
+API requests. `danger.github.utils.fileContents` now reads from the pull request's latest commit when Danger started,
+instead of from its branch, so a push during the run no longer changes the result. - [@orta]
+
 <!-- Your comment above this -->
 
 ## 14.3.0

@@ -57,6 +57,12 @@ export const gitJSONToGitDSL = (gitJSONRep: GitJSONDSL, config: GitJSONToGitDSLC
           (base: string, head: string) => `${base}...${head}`
         )
 
+  const getBaseAndHeadContents = (filename: string) =>
+    Promise.all([
+      config.getFileContents(filename, config.repo, config.baseSHA),
+      config.getFileContents(filename, config.repo, config.headSHA),
+    ])
+
   /**
    * Takes a filename, and pulls from the PR the two versions of a file
    * where we then pass that off to the rfc6902 JSON patch generator.
@@ -74,8 +80,7 @@ export const gitJSONToGitDSL = (gitJSONRep: GitJSONDSL, config: GitJSONToGitDSLC
     }
 
     // Grab the two files contents.
-    const baseFile = await config.getFileContents(filename, config.repo, config.baseSHA)
-    const headFile = await config.getFileContents(filename, config.repo, config.headSHA)
+    const [baseFile, headFile] = await getBaseAndHeadContents(filename)
 
     // Parse JSON. `fileContents` returns empty string for files that are
     // missing in one of the refs, ie. when the file is created or deleted.
@@ -293,11 +298,8 @@ export const gitJSONToGitDSL = (gitJSONRep: GitJSONDSL, config: GitJSONToGitDSLC
       return null
     }
 
-    return {
-      before: await config.getFileContents(filename, config.repo, config.baseSHA),
-      after: await config.getFileContents(filename, config.repo, config.headSHA),
-      ...changedText,
-    }
+    const [before, after] = await getBaseAndHeadContents(filename)
+    return { before, after, ...changedText }
   }
 
   return {

@@ -32,6 +32,21 @@ export function GitHub(api: GitHubAPI) {
     return issue || { labels: [] }
   }
 
+  const getPullRequest = async (): Promise<GitHubPRDSL> => {
+    try {
+      const pr = await api.getPullRequestInfo()
+      pr.body = pr.body || ""
+      return pr
+    } catch {
+      process.exitCode = 1
+      throw `
+          Could not find pull request information,
+          if you are using a private repo then perhaps
+          Danger does not have permission to access that repo.
+        `
+    }
+  }
+
   return {
     name: "GitHub",
 
@@ -40,23 +55,13 @@ export function GitHub(api: GitHubAPI) {
     getPlatformGitRepresentation: () => gitDSLForGitHub(api),
 
     getPlatformReviewDSLRepresentation: async () => {
-      let pr: GitHubPRDSL
-      try {
-        pr = await api.getPullRequestInfo()
-        pr.body = pr.body || ""
-      } catch {
-        process.exitCode = 1
-        throw `
-          Could not find pull request information,
-          if you are using a private repo then perhaps
-          Danger does not have permission to access that repo.
-        `
-      }
-
-      const issue = await getIssue()
-      const commits = await api.getPullRequestCommits()
-      const reviews = await api.getReviews()
-      const requested_reviewers = await api.getReviewerRequests()
+      const [pr, issue, commits, reviews, requested_reviewers] = await Promise.all([
+        getPullRequest(),
+        getIssue(),
+        api.getPullRequestCommits(),
+        api.getReviews(),
+        api.getReviewerRequests(),
+      ])
 
       const thisPR = APIMetadataForPR(pr)
       return {
