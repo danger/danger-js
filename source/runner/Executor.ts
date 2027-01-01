@@ -155,7 +155,7 @@ export class Executor {
     }
 
     if (this.options.failOnErrors && results.fails.length > 0) {
-      this.process.exitCode = 1
+      this.process.exitCode ||= 1
     }
   }
   /**
@@ -372,7 +372,7 @@ export class Executor {
 
     if (!successPosting && !passed) {
       this.d("Failing the build due to handleResultsPostingToPlatform not successfully setting a commit status")
-      process.exitCode = 1
+      this.process.exitCode ||= 1
     }
   }
 
