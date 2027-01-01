@@ -317,6 +317,20 @@ describe("API testing - BitBucket Cloud", () => {
     )
   })
 
+  it("omits the line from a whole file comment", async () => {
+    jsonResult = () => ({})
+    await api.postInlinePRComment("comment...", 0, "dangerfile.ts")
+    expect(api.fetch).toHaveBeenCalledWith(
+      `https://api.bitbucket.org/2.0/repositories/foo/bar/pullrequests/1/comments`,
+      {
+        method: "POST",
+        body: JSON.stringify({ content: { raw: "comment..." }, inline: { path: "dangerfile.ts" } }),
+        headers: expectedJSONHeaders,
+      },
+      undefined
+    )
+  })
+
   it("postInlinePRComment", async () => {
     await api.postInlinePRComment("comment...", 5, "dangerfile.ts")
     expect(api.fetch).toHaveBeenCalledWith(

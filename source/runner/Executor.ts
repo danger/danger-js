@@ -38,6 +38,7 @@ import { debug } from "../debug"
 import chalk from "chalk"
 import { sentence, href, compliment } from "./DangerUtils"
 import { DangerRunner } from "./runners/runner"
+import { Violation } from "../dsl/Violation"
 import { GitDSL } from "../dsl/GitDSL"
 import { DangerDSL } from "../dsl/DangerDSL"
 import { emptyGitJSON } from "../platforms/github/GitHubGit"
@@ -294,6 +295,17 @@ export class Executor {
         this.log("Found only messages, passing those to review.")
       }
 
+      if (git && isBitbucketCloud()) {
+        // Use line zero to group and update whole-file comments separately from numbered lines.
+        const fileComment = (v: Violation) => (v.file && v.line == null ? { ...v, line: 0 } : v)
+        results = {
+          ...results,
+          fails: fails.map(fileComment),
+          warnings: warnings.map(fileComment),
+          messages: messages.map(fileComment),
+          markdowns: markdowns.map(fileComment),
+        }
+      }
       let mergedResults = regularResults(results)
       if (git !== undefined) {
         const previousComments = await this.platform.getInlineComments(dangerID)
@@ -387,7 +399,7 @@ export class Executor {
       return new Promise((resolve) => resolve(results))
     }
 
-    const inlineResults = resultsIntoInlineResults(results)
+    const inlineResults = resultsIntoInlineResults(results, isBitbucketCloud())
     const sortedInlineResults = sortInlineResults(inlineResults)
 
     let emptyResult: DangerResults = {

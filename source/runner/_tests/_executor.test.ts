@@ -408,6 +408,25 @@ describe("setup", () => {
       process.env = originalEnv
     })
 
+    it("Posts a warning with a file but no line on the whole file", async () => {
+      const platform = new FakePlatform()
+      const exec = new Executor(new FakeCI({}), platform, inlineRunner, defaultConfig, new FakeProcces())
+      const results = { ...emptyResults, warnings: [{ message: "Review this file", file: "file.ts" }] }
+      platform.createInlineComment = jest.fn().mockResolvedValue({})
+      platform.updateOrCreateComment = jest.fn()
+
+      await exec.handleResults(results, { commits: [{ sha: "123" }] } as any)
+
+      expect(platform.createInlineComment).toBeCalledWith(
+        expect.anything(),
+        expect.stringContaining("Review this file"),
+        "file.ts",
+        0
+      )
+      expect(platform.updateOrCreateComment).not.toBeCalled()
+      expect(results.warnings[0]).not.toHaveProperty("line")
+    })
+
     it("Creates inline comments and the status with the Bitbucket Cloud templates", async () => {
       const platform = new FakePlatform()
       const exec = new Executor(new FakeCI({}), platform, inlineRunner, defaultConfig, new FakeProcces())

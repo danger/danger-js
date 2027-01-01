@@ -40,6 +40,8 @@ A JavaScript Dangerfile can now use `const fs = require('fs')`, or any other dec
 Danger used to remove every line from the first `const`, `let` or `var` up to `require('danger')`, so the run failed with
 errors such as `fs is not defined`. - [@IbnuJabir]
 
+On Bitbucket Cloud, a message with a file path and no line number now appears on the file and can be updated on later runs. - [@Valexander7]
+
 <!-- Your comment above this -->
 
 ## 14.2.2
@@ -2299,6 +2301,7 @@ Not usable for others, only stubs of classes etc. - [@orta]
 [@tot19]: https://github.com/tot19
 [@tychota]: <https://github.com/tychota>
 [@urkle]: <https://github.com/urkle>
+[@Valexander7]: <https://github.com/Valexander7>
 [@valscion]: <https://github.com/valscion>
 [@wardpeet]: <https://github.com/wardpeet>
 [@watchinharrison]: <https://github.com/watchinharrison>
