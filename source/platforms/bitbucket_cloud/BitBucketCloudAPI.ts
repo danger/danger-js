@@ -284,7 +284,7 @@ export class BitBucketCloudAPI implements BitBucketCloudAPIDSL {
           raw: comment,
         },
         inline: {
-          to: line,
+          to: line === 0 ? undefined : line,
           path: filePath,
         },
       }

@@ -45,8 +45,56 @@ describe("getContent", () => {
     expect(apiFake.repos.getContent).toHaveBeenCalledWith({
       owner: "orta",
       path: "/a/b/c.ts",
-      ref: "genevc",
+      ref: "cfa8fb80d2b65f4c4fa0b54d25352a3a0ff58f75",
       repo: "emission",
+    })
+  })
+
+  describe("when reading a file more than once", () => {
+    const sha = "98f3e73f5e419f3af9ab928c86312f28a3c87475"
+    const file = (text: string) => ({
+      data: { type: "file", encoding: "base64", content: Buffer.from(text).toString("base64") },
+    })
+    const setup = () => {
+      const getContent = jest.fn()
+      return { getContent, sut: utils(pr, { repos: { getContent } } as any) }
+    }
+
+    it("downloads it once for the same commit", async () => {
+      const { getContent, sut } = setup()
+      getContent.mockResolvedValue(file("hello"))
+
+      const atTheSameTime = await Promise.all([sut.fileContents("a.ts"), sut.fileContents("a.ts")])
+      const afterwards = await sut.fileContents("a.ts", pr.head.repo.full_name, pr.head.sha)
+
+      expect([...atTheSameTime, afterwards]).toEqual(["hello", "hello", "hello"])
+      expect(getContent).toHaveBeenCalledTimes(1)
+    })
+
+    it("keeps paths, repos and commits apart", async () => {
+      const { getContent, sut } = setup()
+      getContent.mockImplementation(async (o: any) => file(`${o.owner}/${o.repo}/${o.path}@${o.ref}`))
+
+      expect(await sut.fileContents("a.ts", "orta/emission", sha)).toBe(`orta/emission/a.ts@${sha}`)
+      expect(await sut.fileContents("b.ts", "orta/emission", sha)).toBe(`orta/emission/b.ts@${sha}`)
+      expect(await sut.fileContents("a.ts", "artsy/emission", sha)).toBe(`artsy/emission/a.ts@${sha}`)
+      expect(await sut.fileContents("a.ts", "orta/emission")).toBe(`orta/emission/a.ts@${pr.head.sha}`)
+    })
+
+    it("downloads it again for a branch, which could have moved", async () => {
+      const { getContent, sut } = setup()
+      getContent.mockResolvedValueOnce(file("old")).mockResolvedValueOnce(file("new"))
+
+      expect(await sut.fileContents("a.ts", "orta/emission", "main")).toBe("old")
+      expect(await sut.fileContents("a.ts", "orta/emission", "main")).toBe("new")
+    })
+
+    it("tries again after a failed download", async () => {
+      const { getContent, sut } = setup()
+      getContent.mockRejectedValueOnce(new Error("502")).mockResolvedValueOnce(file("hello"))
+
+      expect(await sut.fileContents("a.ts")).toBe("")
+      expect(await sut.fileContents("a.ts")).toBe("hello")
     })
   })
 })

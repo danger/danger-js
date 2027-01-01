@@ -88,6 +88,27 @@ function mockApi(withExisting = false): GitLabAPI {
   return api as GitLabAPI
 }
 
+describe("getPlatformReviewDSLRepresentation", () => {
+  const getMR = async (description: string | null) => {
+    const api = mockApi()
+    const mr: Partial<Types.ExpandedMergeRequestSchema> = { iid: 27117, title: "Bump lodash", description }
+    api.getMergeRequestInfo = jest.fn(() => Promise.resolve(mr as Types.ExpandedMergeRequestSchema))
+    api.getMergeRequestCommits = jest.fn(() => Promise.resolve([]))
+    api.getMergeRequestApprovals = jest.fn(() =>
+      Promise.resolve({} as Types.MergeRequestLevelMergeRequestApprovalSchema)
+    )
+    return (await new GitLab(api).getPlatformReviewDSLRepresentation()).mr
+  }
+
+  it("gives an empty description when GitLab returns null", async () => {
+    expect(await getMR(null)).toEqual({ iid: 27117, title: "Bump lodash", description: "" })
+  })
+
+  it("keeps the description of a merge request that has one", async () => {
+    expect((await getMR("Fixes a crash")).description).toEqual("Fixes a crash")
+  })
+})
+
 describe("updateOrCreateComment", () => {
   const comment = "my new comment"
 

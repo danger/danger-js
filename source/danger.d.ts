@@ -1065,7 +1065,7 @@ interface GitHubUtilsDSL {
    *
    * @param {string} path The path fo the file that exists
    * @param {string} repoSlug An optional reference to the repo's slug: e.g. danger/danger-js
-   * @param {string} ref An optional reference to a branch/sha
+   * @param {string} ref An optional reference to a branch/sha, defaults to the latest commit of the PR when Danger started
    */
   fileContents(path: string, repoSlug?: string, ref?: string): Promise<string>
 
@@ -1490,8 +1490,8 @@ interface GitHubReviewers {
 interface GitLabJSONDSL {
   /** Info about the repo */
   metadata: RepoMetaData
-  /** Info about the merge request */
-  mr: Types.ExpandedMergeRequestSchema
+  /** Info about the merge request, `description` is an empty string when there is none */
+  mr: Types.ExpandedMergeRequestSchema & { description: string }
   /** All the individual commits in the merge request */
   commits: Types.CommitSchema[]
   /** Merge Request-level MR approvals Configuration */

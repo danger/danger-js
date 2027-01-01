@@ -176,6 +176,14 @@ describe("setup", () => {
     expect(exec.process.exitCode).toEqual(1)
   })
 
+  it("Preserves the subprocess exit code when failOnErrors is enabled", async () => {
+    const config = { ...defaultConfig, stdoutOnly: true, failOnErrors: true }
+    const exec = new Executor(fakeCI, new FakePlatform(), inlineRunner, config, new FakeProcces(7))
+
+    await exec.handleResults(failsResults)
+    expect(exec.process.exitCode).toEqual(7)
+  })
+
   it("Doesn't fail if the failOnErrors option is false and there are fails on the build", async () => {
     const platform = new FakePlatform()
     const exec = new Executor(new FakeCI({}), platform, inlineRunner, defaultConfig, new FakeProcces())
@@ -184,6 +192,28 @@ describe("setup", () => {
 
     await exec.handleResults(failsResults, dsl.git)
     expect(exec.process.exitCode).toEqual(0)
+  })
+
+  it.each([undefined, "ci-sha"])("Reports the Bitbucket Server head with CI hash %s", async (commitHash) => {
+    const platform = new FakePlatform()
+    const ci = Object.assign(new FakeCI({}), { commitHash })
+    const exec = new Executor(ci, platform, inlineRunner, defaultConfig, new FakeProcces())
+    const git = await platform.getPlatformGitRepresentation()
+    git.commits.push({ ...git.commits[0], sha: "older-sha" })
+    platform.updateOrCreateComment = jest.fn()
+
+    const originalEnv = process.env
+    process.env = { ...originalEnv, DANGER_BITBUCKETSERVER_HOST: "https://bitbucket.example.com" }
+    try {
+      await exec.handleResults(warnResults, git)
+    } finally {
+      process.env = originalEnv
+    }
+
+    expect(platform.updateOrCreateComment).toBeCalledWith(
+      defaultConfig.dangerID,
+      expect.stringContaining(`against ${commitHash || git.head}`)
+    )
   })
 
   it("Updates or Creates comments for warnings", async () => {
@@ -376,6 +406,25 @@ describe("setup", () => {
 
     afterEach(() => {
       process.env = originalEnv
+    })
+
+    it("Posts a warning with a file but no line on the whole file", async () => {
+      const platform = new FakePlatform()
+      const exec = new Executor(new FakeCI({}), platform, inlineRunner, defaultConfig, new FakeProcces())
+      const results = { ...emptyResults, warnings: [{ message: "Review this file", file: "file.ts" }] }
+      platform.createInlineComment = jest.fn().mockResolvedValue({})
+      platform.updateOrCreateComment = jest.fn()
+
+      await exec.handleResults(results, { commits: [{ sha: "123" }] } as any)
+
+      expect(platform.createInlineComment).toBeCalledWith(
+        expect.anything(),
+        expect.stringContaining("Review this file"),
+        "file.ts",
+        0
+      )
+      expect(platform.updateOrCreateComment).not.toBeCalled()
+      expect(results.warnings[0]).not.toHaveProperty("line")
     })
 
     it("Creates inline comments and the status with the Bitbucket Cloud templates", async () => {
@@ -613,6 +662,18 @@ describe("setup", () => {
       expect(exec.process.exitCode).toEqual(0)
     }
   )
+
+  it.each([
+    [0, 1],
+    [7, 7],
+  ])("Handles a failed status post with initial exit code %i", async (initial, expected) => {
+    const platform = new FakePlatform()
+    platform.updateStatus = jest.fn().mockResolvedValue(false)
+    const exec = new Executor(fakeCI, platform, inlineRunner, defaultConfig, new FakeProcces(initial))
+
+    await exec.updatePrStatus(false, undefined, failsResults, defaultConfig.dangerID)
+    expect(exec.process.exitCode).toEqual(expected)
+  })
 
   it("Updates the status with success for a passed empty results", async () => {
     const platform = new FakePlatform()

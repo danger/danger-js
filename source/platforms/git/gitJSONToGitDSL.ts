@@ -37,6 +37,11 @@ export interface GitJSONToGitDSLConfig {
   /** A promise which will return the diff string content for a file between shas */
   getFullDiff?: (base: string, head: string, staging?: boolean) => Promise<string>
   getStructuredDiffForFile?: (base: string, head: string, filename: string) => Promise<GitStructuredDiff>
+  /**
+   * A promise which will return the number of changed lines per file. For platforms which leave the
+   * text of a large diff out of the full diff, but still know how many lines were changed.
+   */
+  getChangedLineCounts?: () => Promise<Map<string, number>>
 }
 
 export type GitStructuredDiff = Pick<parseDiff.File, "chunks" | "from" | "to">[]
@@ -44,14 +49,19 @@ export type GitStructuredDiff = Pick<parseDiff.File, "chunks" | "from" | "to">[]
 export type Changes = parseDiff.Change[]
 
 export const gitJSONToGitDSL = (gitJSONRep: GitJSONDSL, config: GitJSONToGitDSLConfig): GitDSL => {
-  const getFullDiff: ((base: string, head: string) => Promise<string>) | null = config.getStructuredDiffForFile
-    ? null
-    : memoize(
-        (base: string, head: string) => {
-          return config.getFullDiff!(base, head, config.staging)
-        },
-        (base: string, head: string) => `${base}...${head}`
-      )
+  const getParsedDiff: ((base: string, head: string) => Promise<GitStructuredDiff>) | null =
+    config.getStructuredDiffForFile
+      ? null
+      : memoize(
+          async (base: string, head: string) => parseDiff(await config.getFullDiff!(base, head, config.staging)),
+          (base: string, head: string) => `${base}...${head}`
+        )
+
+  const getBaseAndHeadContents = (filename: string) =>
+    Promise.all([
+      config.getFileContents(filename, config.repo, config.baseSHA),
+      config.getFileContents(filename, config.repo, config.headSHA),
+    ])
 
   /**
    * Takes a filename, and pulls from the PR the two versions of a file
@@ -70,8 +80,7 @@ export const gitJSONToGitDSL = (gitJSONRep: GitJSONDSL, config: GitJSONToGitDSLC
     }
 
     // Grab the two files contents.
-    const baseFile = await config.getFileContents(filename, config.repo, config.baseSHA)
-    const headFile = await config.getFileContents(filename, config.repo, config.headSHA)
+    const [baseFile, headFile] = await getBaseAndHeadContents(filename)
 
     // Parse JSON. `fileContents` returns empty string for files that are
     // missing in one of the refs, ie. when the file is created or deleted.
@@ -178,9 +187,9 @@ export const gitJSONToGitDSL = (gitJSONRep: GitJSONDSL, config: GitJSONToGitDSLC
     const isPatternMatch = (path: string) => pattern === undefined || micromatch.isMatch(path, pattern)
 
     const [createdFilesDiffs, modifiedFilesDiffs, deletedFilesDiffs] = await Promise.all([
-      Promise.all(gitJSONRep.created_files.filter(isPatternMatch).map((path) => diffForFile(path))),
-      Promise.all(gitJSONRep.modified_files.filter(isPatternMatch).map((path) => diffForFile(path))),
-      Promise.all(gitJSONRep.deleted_files.filter(isPatternMatch).map((path) => diffForFile(path))),
+      Promise.all(gitJSONRep.created_files.filter(isPatternMatch).map((path) => changedTextForFile(path))),
+      Promise.all(gitJSONRep.modified_files.filter(isPatternMatch).map((path) => changedTextForFile(path))),
+      Promise.all(gitJSONRep.deleted_files.filter(isPatternMatch).map((path) => changedTextForFile(path))),
     ])
 
     let additions = createdFilesDiffs
@@ -197,7 +206,25 @@ export const gitJSONToGitDSL = (gitJSONRep: GitJSONDSL, config: GitJSONToGitDSLC
     additions = modifiedLines.reduce((mem, value) => mem + value[0], additions)
     deletions = modifiedLines.reduce((mem, value) => mem + value[1], deletions)
 
-    return additions + deletions
+    const paths = [...gitJSONRep.created_files, ...gitJSONRep.modified_files, ...gitJSONRep.deleted_files]
+    const diffs = [...createdFilesDiffs, ...modifiedFilesDiffs, ...deletedFilesDiffs]
+    const pathsWithoutDiff = paths.filter(isPatternMatch).filter((_, index) => !diffs[index]?.diff)
+
+    return additions + deletions + (await changedLinesWithoutDiff(pathsWithoutDiff))
+  }
+
+  const getChangedLineCounts = config.getChangedLineCounts && memoize(config.getChangedLineCounts)
+
+  /**
+   * Counts the changed lines of files which have no text in the diff, like a large deleted lockfile on GitHub.
+   */
+  const changedLinesWithoutDiff = async (paths: string[]) => {
+    if (!getChangedLineCounts || paths.length === 0) {
+      return 0
+    }
+
+    const counts = await getChangedLineCounts()
+    return paths.reduce((sum, path) => sum + (counts.get(path) ?? 0), 0)
   }
 
   const byType =
@@ -205,6 +232,8 @@ export const gitJSONToGitDSL = (gitJSONRep: GitJSONDSL, config: GitJSONToGitDSLC
     ({ type }: { type: string }) =>
       type === t
   const getContent = ({ content }: { content: string }) => content
+  const copyChunks = (chunks: parseDiff.Chunk[]) =>
+    chunks.map((chunk) => ({ ...chunk, changes: chunk.changes.map((change) => ({ ...change })) }))
 
   /**
    * Gets the git-style diff for a single file.
@@ -217,13 +246,13 @@ export const gitJSONToGitDSL = (gitJSONRep: GitJSONDSL, config: GitJSONToGitDSLC
     if (config.getStructuredDiffForFile) {
       fileDiffs = await config.getStructuredDiffForFile(config.baseSHA, config.headSHA, filename)
     } else {
-      const diff = await getFullDiff!(config.baseSHA, config.headSHA)
-      fileDiffs = parseDiff(diff)
+      fileDiffs = await getParsedDiff!(config.baseSHA, config.headSHA)
     }
     const structuredDiff = fileDiffs.find((diff) => diff.from === filename || diff.to === filename)
     if (structuredDiff !== undefined && structuredDiff.chunks !== undefined) {
       return {
-        chunks: structuredDiff.chunks,
+        // The parsed diff is shared between calls, so return a copy that a Dangerfile can safely change.
+        chunks: getParsedDiff ? copyChunks(structuredDiff.chunks) : structuredDiff.chunks,
         // '/dev/null' will be in the 'from' path if the file is new.
         fromPath: structuredDiff.from === "/dev/null" ? undefined : structuredDiff.from,
       }
@@ -233,11 +262,11 @@ export const gitJSONToGitDSL = (gitJSONRep: GitJSONDSL, config: GitJSONToGitDSLC
   }
 
   /**
-   * Gets the git-style diff for a single file.
+   * Gets the changed lines of a single file, without the contents of the file.
    *
    * @param filename File path for the diff
    */
-  const diffForFile = async (filename: string) => {
+  const changedTextForFile = async (filename: string) => {
     const structuredDiff = await structuredDiffForFile(filename)
 
     if (!structuredDiff) {
@@ -249,15 +278,28 @@ export const gitJSONToGitDSL = (gitJSONRep: GitJSONDSL, config: GitJSONToGitDSLC
       .reduce((a: Changes, b: Changes) => a.concat(b), [])
 
     return {
-      before: await config.getFileContents(filename, config.repo, config.baseSHA),
-      after: await config.getFileContents(filename, config.repo, config.headSHA),
-
       diff: allLines.map(getContent).join(os.EOL),
 
       added: allLines.filter(byType("add")).map(getContent).join(os.EOL),
 
       removed: allLines.filter(byType("del")).map(getContent).join(os.EOL),
     }
+  }
+
+  /**
+   * Gets the git-style diff for a single file.
+   *
+   * @param filename File path for the diff
+   */
+  const diffForFile = async (filename: string) => {
+    const changedText = await changedTextForFile(filename)
+
+    if (!changedText) {
+      return null
+    }
+
+    const [before, after] = await getBaseAndHeadContents(filename)
+    return { before, after, ...changedText }
   }
 
   return {

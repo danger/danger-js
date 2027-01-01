@@ -2034,8 +2034,20 @@
                     "description": "Info about the repo"
                 },
                 "mr": {
-                    "$ref": "#/definitions/ExpandedMergeRequestSchema",
-                    "description": "Info about the merge request"
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/ExpandedMergeRequestSchema"
+                        },
+                        {
+                            "properties": {
+                                "description": {
+                                    "type": "string"
+                                }
+                            },
+                            "type": "object"
+                        }
+                    ],
+                    "description": "Info about the merge request, `description` is an empty string when there is none"
                 }
             },
             "type": "object"

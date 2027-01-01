@@ -174,6 +174,28 @@ new file mode 0
     expect(api.fetch).toHaveBeenCalledTimes(1)
   })
 
+  it("getPullRequestCommits shares one request between callers", async () => {
+    const commits = [{ sha: "123" }]
+    api.fetch = jest.fn().mockResolvedValue({ ok: true, headers: new Headers(), json: async () => commits })
+
+    const atTheSameTime = await Promise.all([api.getPullRequestCommits(), api.getPullRequestCommits()])
+    const afterwards = await api.getPullRequestCommits()
+
+    expect([...atTheSameTime, afterwards]).toEqual([commits, commits, commits])
+    expect(api.fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it("getPullRequestCommits tries again after a failed request", async () => {
+    const commits = [{ sha: "123" }]
+    api.fetch = jest
+      .fn()
+      .mockRejectedValueOnce(new Error("socket hang up"))
+      .mockResolvedValueOnce({ ok: true, headers: new Headers(), json: async () => commits })
+
+    await expect(api.getPullRequestCommits()).rejects.toThrow("socket hang up")
+    await expect(api.getPullRequestCommits()).resolves.toEqual(commits)
+  })
+
   it("getDangerCommentIDs ignores comments not marked as generated", async () => {
     api.getAllOfResource = await requestWithFixturedJSON("github_inline_comments_with_danger.json")
     api.getUserID = () => new Promise<number>((r) => r(20229914))

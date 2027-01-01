@@ -82,3 +82,54 @@ describe("JSONDiffForFile", () => {
     })
   })
 })
+
+describe("with a full diff", () => {
+  const diff = `diff --git a/changed.ts b/changed.ts
+--- a/changed.ts
++++ b/changed.ts
+@@ -1,2 +1,3 @@
+ const a = 1
+-const b = 2
++const b = 3
++const c = 4
+diff --git a/added.ts b/added.ts
+new file mode 100644
+--- /dev/null
++++ b/added.ts
+@@ -0,0 +1 @@
++export {}
+`
+  const createDiffDSL = () => {
+    const getFileContents = jest.fn(async (path: string, _repo: string | undefined, sha: string) => `${path}@${sha}`)
+    const gitDSL = gitJSONToGitDSL(
+      { modified_files: ["changed.ts"], created_files: ["added.ts"], deleted_files: [], commits: [] },
+      { baseSHA: "base", headSHA: "head", getFileContents, getFullDiff: async () => diff }
+    )
+    return { gitDSL, getFileContents }
+  }
+
+  it("counts linesOfCode without getting the contents of the files", async () => {
+    const { gitDSL, getFileContents } = createDiffDSL()
+
+    await expect(gitDSL.linesOfCode()).resolves.toBe(4)
+    expect(getFileContents).not.toHaveBeenCalled()
+  })
+
+  it("does not let a changed structuredDiffForFile result affect later calls", async () => {
+    const { gitDSL } = createDiffDSL()
+
+    const first = await gitDSL.structuredDiffForFile("changed.ts")
+    first!.chunks[0].changes[0].content = "changed"
+    first!.chunks[0].changes.pop()
+    first!.chunks.push(first!.chunks[0])
+
+    const second = await gitDSL.structuredDiffForFile("changed.ts")
+    expect(second!.chunks).toHaveLength(1)
+    expect(second!.chunks[0].changes.map(({ content }) => content)).toEqual([
+      " const a = 1",
+      "-const b = 2",
+      "+const b = 3",
+      "+const c = 4",
+    ])
+  })
+})

@@ -20,7 +20,42 @@ With `--failOnErrors`, `danger ci` now exits with a non-zero code and says why w
 Danger's comment, for example with a token that has no write access. This includes pull requests from forks that only get
 a read-only token. - [@IbnuJabir]
 
+Danger starts faster on GitHub, because it now asks for the details of a pull request all at once instead of one by one.
+It also downloads each version of a file only once per run, so rules which read the same files are faster and use fewer
+API requests. `danger.github.utils.fileContents` now reads from the pull request's latest commit when Danger started,
+instead of from its branch, so a push during the run no longer changes the result. - [@orta]
+
+`import { danger } from "danger"` now works in a `dangerfile.mjs`, and in the files which an ES module Dangerfile imports.
+Relative imports now work in a `dangerfile.mts` outside of the folder where you run Danger, and Danger no longer leaves a
+`._dangerfile.mjs` file behind. Danger also finds a `dangerfile.cjs` by default. - [@orta]
+
 <!-- Your comment above this -->
+
+## 14.3.0
+
+`danger local` now includes the body and trailers of each commit in `danger.git.commits`, so rules can check breaking change notes. Commit messages can now span several lines, as they already do on GitHub, GitLab and Bitbucket, so a rule like `/^feat: .+$/` needs the `m` flag to check only the first line. - [@Valexander7]
+
+GitLab: `danger.gitlab.mr.description` is now an empty string for a merge request without a description, instead of `null`. A rule such as `danger.gitlab.mr.description.includes("...")` no longer stops Danger with a `TypeError`. Its type is now `string`, so a rule that checks for `null` should check for `""` instead. - [@geographybuff]
+
+`danger local` no longer turns accented letters, CJK characters and emoji into `�` in large diffs. This happened most often on Windows. - [@MohitDesabathina]
+
+`danger local` can now read files larger than 1 MB. `danger.git.diffForFile` and `danger.git.JSONDiffForFile` treated a file of that size, such as a big `package-lock.json`, as if it was empty. - [@tm-droid]
+
+`danger local` no longer crashes with `Cannot read properties of undefined (reading 'metadata')` when Bitbucket Server or Bitbucket Cloud credentials are set. - [@Cohenjikan]
+
+`danger.git.linesOfCode` no longer downloads every changed file, so it makes far fewer API requests. Reading the diffs of many files and posting many inline comments are also faster on large pull requests. - [@inj-src]
+
+On GitHub, `danger.git.linesOfCode` now counts files whose diff is too large for GitHub to return, such as a deleted lockfile. Before, these files counted as zero lines. - [@Claniel]
+
+Dangerfiles written as ES modules (`dangerfile.mjs` and `dangerfile.mts`) now run on Windows, instead of failing with `ERR_UNSUPPORTED_ESM_URL_SCHEME`. On every platform, they now also run from a folder with a `#` or `%` in its path. - [@IgorReszczynski]
+
+A JavaScript Dangerfile can now use `const fs = require('fs')`, or any other declaration, before it requires `danger`. Danger used to remove every line from the first `const`, `let` or `var` up to `require('danger')`, so the run failed with errors such as `fs is not defined`. - [@IbnuJabir]
+
+`danger ci` now exits with the Danger runner's own error code, instead of replacing it with 1, when `--failOnErrors` is set or when Danger can't post a failing commit status. - [@tot19]
+
+Bitbucket Server: when CI doesn't give a commit hash, the footer of Danger's comment now names the pull request's latest commit instead of its oldest. - [@tot19]
+
+Bitbucket Cloud: a `fail`, `warn`, `message` or `markdown` with a file path and no line number now appears as a comment on that file, instead of in the main comment, and is updated on later runs. - [@Valexander7]
 
 ## 14.2.2
 
@@ -2155,7 +2190,9 @@ Not usable for others, only stubs of classes etc. - [@orta]
 [@boztopuz]: https://github.com/boztopuz
 [@buffcode]: https://github.com/buffcode
 [@caffodian]: https://github.com/caffodian
+[@Claniel]: https://github.com/Claniel
 [@codestergit]: https://github.com/codestergit
+[@Cohenjikan]: https://github.com/Cohenjikan
 [@cwright017]: https://github.com/Cwright017
 [@cysp]: https://github.com/cysp
 [@danielrosenwasser]: https://github.com/DanielRosenwasser
@@ -2191,6 +2228,7 @@ Not usable for others, only stubs of classes etc. - [@orta]
 [@HonzaMac]: https://github.com/HonzaMac
 [@IbnuJabir]: https://github.com/IbnuJabir
 [@igorbek]: https://github.com/igorbek
+[@IgorReszczynski]: https://github.com/IgorReszczynski
 [@iljadaderko]: https://github.com/IljaDaderko
 [@imorente]: https://github.com/imorente
 [@inj-src]: https://github.com/inj-src
@@ -2216,6 +2254,7 @@ Not usable for others, only stubs of classes etc. - [@orta]
 [@mifi]: https://github.com/ionutmiftode
 [@mlabrum]: https://github.com/mlabrum
 [@mmiszy]: https://github.com/mmiszy
+[@MohitDesabathina]: https://github.com/MohitDesabathina
 [@mrndjo]: https://github.com/mrndjo
 [@msteward]: https://github.com/msteward
 [@mxstbr]: https://github.com/mxstbr
@@ -2270,9 +2309,12 @@ Not usable for others, only stubs of classes etc. - [@orta]
 [@thii]: https://github.com/thii
 [@tibdex]: https://github.com/tibdex
 [@tim3trick]: https://github.com/tim3trick
+[@tm-droid]: https://github.com/tm-droid
 [@tomstrepsil: https://github.com/TomStrepsil]
+[@tot19]: https://github.com/tot19
 [@tychota]: <https://github.com/tychota>
 [@urkle]: <https://github.com/urkle>
+[@Valexander7]: <https://github.com/Valexander7>
 [@valscion]: <https://github.com/valscion>
 [@wardpeet]: <https://github.com/wardpeet>
 [@watchinharrison]: <https://github.com/watchinharrison>
