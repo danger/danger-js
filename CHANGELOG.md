@@ -25,6 +25,9 @@ instead of from its branch, so a push during the run no longer changes the resul
 Relative imports now work in a `dangerfile.mts` outside of the folder where you run Danger, and Danger no longer leaves a
 `._dangerfile.mjs` file behind. Danger also finds a `dangerfile.cjs` by default. - [@orta]
 
+`danger local` now gives the real names of files whose paths have non-ASCII characters, quotes or backslashes. Before, `danger.git.modified_files` could list `src-\344\270\255\346\226\207.md` instead of
+`src-中文.md`, so `fileMatch("src-中文.md")` missed the file and `diffForFile` returned `null` for it. - [@strawberry-little-bear]
+
 <!-- Your comment above this -->
 
 ## 14.3.0
@@ -2299,6 +2302,7 @@ Not usable for others, only stubs of classes etc. - [@orta]
 [@stevemoser]: https://github.com/stevemoser
 [@stevenp]: https://github.com/stevenp
 [@Stiven-Gjekaj]: https://github.com/Stiven-Gjekaj
+[@strawberry-little-bear]: https://github.com/strawberry-little-bear
 [@sunshinejr]: https://github.com/sunshinejr
 [@Teamop]: https://github.com/Teamop
 [@thawankeane]: https://github.com/thawankeane
