@@ -6,6 +6,7 @@ import * as ts from "typescript"
 
 // Jest can't run a native `import()` without extra Node flags, so the runner gets its own Node process
 const script = `
+  delete globalThis.exports // \`node -e\` has one, a Dangerfile doesn't
   const { contextForDanger } = require(${JSON.stringify(require.resolve("../../Dangerfile"))})
   const runner = require(${JSON.stringify(require.resolve("../inline"))}).default
   const [filename, output] = process.argv.slice(1)
@@ -85,4 +86,34 @@ describe("ES module Dangerfiles", () => {
     expect(results.fails).toEqual([])
     expect(results.warnings).toEqual([{ message: "object" }])
   }, 60000)
+})
+
+describe("Dangerfiles in a project whose tsconfig has no `module`", () => {
+  let dir: string
+
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), "danger-"))
+    fs.writeFileSync(path.join(dir, "helper.ts"), `export const text: string = "from a helper"`)
+  })
+
+  afterEach(() => {
+    fs.rmSync(dir, { recursive: true, force: true })
+  })
+
+  it.each([
+    ["dangerfile.ts", `import { text } from "./helper"\nwarn(text)`, { target: "es2020" }],
+    ["dangerfile.mts", `import { basename } from "path"\nwarn(basename("/from a helper"))`, { strict: true }],
+  ])(
+    "runs a %s",
+    (filename, dangerfile, compilerOptions) => {
+      fs.writeFileSync(path.join(dir, "tsconfig.json"), JSON.stringify({ compilerOptions }))
+      fs.writeFileSync(path.join(dir, filename), dangerfile)
+
+      const results = runDangerfile(dir, filename)
+
+      expect(results.fails).toEqual([])
+      expect(results.warnings).toEqual([{ message: "from a helper" }])
+    },
+    60000
+  )
 })

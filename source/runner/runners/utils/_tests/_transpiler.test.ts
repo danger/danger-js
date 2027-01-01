@@ -23,10 +23,48 @@ describe("typescriptify", () => {
         module: "es2015",
       },
     }
+    ;(fs.existsSync as jest.Mock).mockReturnValueOnce(true)
     const fsMock = fs.readFileSync as jest.Mock
     fsMock.mockImplementationOnce(() => JSON.stringify(fakeTSConfig))
 
     expect(typescriptify(dangerfile, "/a/b")).not.toContain("import")
+  })
+
+  it.each([
+    undefined,
+    {},
+    { compilerOptions: {} },
+    { compilerOptions: { target: "es2020" } },
+    { compilerOptions: { target: "es2020", moduleResolution: "bundler" } },
+  ])("picks the module format when the tsconfig is %j", (tsconfig) => {
+    const transpile = (esm: boolean) => {
+      if (tsconfig) {
+        ;(fs.existsSync as jest.Mock).mockReturnValueOnce(true)
+        ;(fs.readFileSync as jest.Mock).mockReturnValueOnce(JSON.stringify(tsconfig))
+      }
+      return typescriptify(`import {a} from 'lodash'; a()`, "/a/b", esm)
+    }
+
+    expect(transpile(false)).toContain("require(")
+    expect(transpile(true)).toContain("import ")
+  })
+
+  it("keeps import() when the tsconfig has no module option", () => {
+    ;(fs.existsSync as jest.Mock).mockReturnValueOnce(true)
+    ;(fs.readFileSync as jest.Mock).mockReturnValueOnce(JSON.stringify({ compilerOptions: { target: "es2020" } }))
+
+    expect(typescriptify(`import {a} from 'lodash'; a(import('b'))`, "/a/b")).toContain("import('b')")
+  })
+
+  it("keeps ES modules for import.meta when the tsconfig has no module option", () => {
+    ;(fs.existsSync as jest.Mock).mockReturnValueOnce(true)
+    ;(fs.readFileSync as jest.Mock).mockReturnValueOnce(JSON.stringify({ compilerOptions: { target: "es2020" } }))
+
+    expect(typescriptify(`import {a} from 'lodash'; a(import.meta.url)`, "/a/b")).toContain("import { a }")
+  })
+
+  it("keeps commonjs when a comment mentions import.meta", () => {
+    expect(typescriptify(`import {a} from 'lodash'; a() // not import.meta`, "/a/b")).toContain("require(")
   })
 })
 
