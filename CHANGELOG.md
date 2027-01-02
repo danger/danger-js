@@ -16,6 +16,8 @@
 
 <!-- Your comment below this -->
 
+Remove leading indentation from Bitbucket Cloud summary comments so Markdown headings and result tables render cleanly. - [@Valexander7]
+
 **Breaking** With `--failOnErrors`, `danger ci` now exits with a non-zero code and says why when GitHub refuses to create
 or update Danger's comment, for example with a token that has no write access. If you use this flag, pull requests from
 forks that only get a read-only token will now fail. To keep those builds passing, run Danger without `--failOnErrors`
