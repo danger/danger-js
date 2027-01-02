@@ -102,6 +102,25 @@ describe("generating messages for BitBucket cloud", () => {
   it("empty result matches snapshot, with a compliment", () => {
     expect(template("blankID", emptyResults, commitID)).toMatchSnapshot()
   })
+
+  it("places markdown content and tables at column 0 without leading indentation", () => {
+    const issues = template(
+      "blankID",
+      {
+        ...failsResults,
+        markdowns: [{ message: "### Heading" }, { message: "## Second heading" }],
+      },
+      commitID
+    )
+    const lines = issues.split("\n")
+
+    expect(lines).toContain("### Heading")
+    expect(lines).toContain("## Second heading")
+    expect(lines).toContain("| 1 Fails |")
+    expect(lines).toContain("| --- |")
+    expect(lines).toContain("| :x: - Failing message |")
+    expect(lines.every((line) => !line.startsWith("  "))).toBe(true)
+  })
 })
 
 describe("generating inline messages", () => {

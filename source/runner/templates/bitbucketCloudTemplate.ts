@@ -28,21 +28,19 @@ export const dangerSignaturePostfix = (results: DangerResults, commitID?: string
   }
   return `
 
-  ${signature}
-  `
+${signature}
+`
 }
 
 function buildMarkdownTable(header: string, defaultEmoji: string, violations: Violation[]): string {
   if (violations.length === 0 || violations.every((violation) => !violation.message)) {
     return ""
   }
-  return `
-
-  |      ${violations.length} ${header} |
-  | --- |
-${violations.map((v) => `  | ${v.icon || defaultEmoji} - ${v.message} |`).join("\n")}
-
-  `
+  return [
+    `| ${violations.length} ${header} |`,
+    `| --- |`,
+    ...violations.map((v) => `| ${v.icon || defaultEmoji} - ${v.message} |`),
+  ].join("\n")
 }
 
 /**
@@ -59,19 +57,18 @@ export function template(dangerID: string, results: DangerResults, commitID?: st
   } else {
     summaryMessage = messageForResultWithIssues
   }
+  const sections = [
+    summaryMessage,
+    buildMarkdownTable("Fails", noEntryEmoji, results.fails),
+    buildMarkdownTable("Warnings", warningEmoji, results.warnings),
+    buildMarkdownTable("Messages", messageEmoji, results.messages),
+    results.markdowns.map((v) => v.message).join("\n\n"),
+  ].filter(Boolean)
+
   return `
-  ${summaryMessage}
-
-  ${buildMarkdownTable("Fails", noEntryEmoji, results.fails)}
-  ${buildMarkdownTable("Warnings", warningEmoji, results.warnings)}
-  ${buildMarkdownTable("Messages", messageEmoji, results.messages)}
-
-  ${results.markdowns.map((v) => v.message).join("\n\n")}
-
-  ${dangerSignaturePostfix(results, commitID)}
-
-  [](http://${dangerIDToString(dangerID)})
-  `
+${sections.join("\n\n")}${dangerSignaturePostfix(results, commitID)}
+[](http://${dangerIDToString(dangerID)})
+`
 }
 
 export function inlineTemplate(dangerID: string, results: DangerResults, file: string, line: number): string {
